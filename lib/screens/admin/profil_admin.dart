@@ -29,8 +29,8 @@ class _ProfilAdminState extends State<ProfilAdmin> {
   DateTime selectedDate = DateTime(2007, 4, 13);
 
   // State untuk jenis kelamin dropdown
-  String selectedJenisKelamin = 'laki-laki';
-  final List<String> opsiJenisKelamin = ['laki-laki', 'perempuan'];
+  String? selectedJenisKelamin;
+  final List<String> opsiJenisKelamin = ['Laki-laki', 'Perempuan'];
 
   // State untuk foto profil yang dipilih
   Uint8List? fotoBytes;
@@ -46,10 +46,14 @@ class _ProfilAdminState extends State<ProfilAdmin> {
     emailController.text = admin.email;
     tanggalLahirController.text = admin.tglLahir;
     noTelponController.text = admin.noTelpon;
-    selectedJenisKelamin =
-        admin.jenisKelamin.toLowerCase().contains('perempuan')
-            ? 'perempuan'
-            : 'laki-laki';
+    final rawJk = admin.jenisKelamin.trim().toLowerCase();
+    if (rawJk == 'perempuan') {
+      selectedJenisKelamin = 'Perempuan';
+    } else if (rawJk == 'laki-laki') {
+      selectedJenisKelamin = 'Laki-laki';
+    } else {
+      selectedJenisKelamin = null;
+    }
   }
 
   @override
@@ -141,7 +145,7 @@ class _ProfilAdminState extends State<ProfilAdmin> {
       noTelpon: noTelponController.text.trim().isNotEmpty
           ? noTelponController.text.trim()
           : '081234567890',
-      jenisKelamin: selectedJenisKelamin,
+      jenisKelamin: selectedJenisKelamin ?? '',
       tglLahir: tanggalLahirController.text.trim().isNotEmpty
           ? tanggalLahirController.text.trim()
           : '01-01-1995',
@@ -565,6 +569,13 @@ class _ProfilAdminState extends State<ProfilAdmin> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: selectedJenisKelamin,
+                hint: const Text(
+                  'Pilih Jenis Kelamin',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
                 isExpanded: true,
                 icon: const Icon(
                   Icons.keyboard_arrow_down_rounded,

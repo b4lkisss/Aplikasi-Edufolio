@@ -26,10 +26,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmPasswordController = TextEditingController();
 
-  // Dropdowns Siswa
+  // Dropdowns Siswa (null agar menampilkan placeholder 'Pilih ...' sebelum dipilih)
   String? selectedKelas;
   String? selectedJurusan;
-  String selectedJenisKelamin = 'Laki-laki';
+  String? selectedJenisKelamin;
 
   bool isPasswordVisible = false;
   bool isConfirmPasswordVisible = false;
@@ -100,6 +100,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    if (selectedJenisKelamin == null || selectedJenisKelamin!.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan pilih Jenis Kelamin terlebih dahulu!'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     if (passwordController.text != confirmPasswordController.text) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -121,7 +131,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       email: emailController.text.trim(),
       password: passwordController.text.trim(),
       noTelepon: noTelponController.text.trim(),
-      jenisKelamin: selectedJenisKelamin,
+      jenisKelamin: selectedJenisKelamin ?? '',
       kelas: selectedKelas ?? '',
       jurusan: selectedJurusan ?? '',
     );
@@ -141,7 +151,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         jurusan: selectedJurusan ?? '',
         email: emailController.text.trim(),
         noTelpon: noTelponController.text.trim(),
-        jenisKelamin: selectedJenisKelamin,
+        jenisKelamin: selectedJenisKelamin ?? '',
       );
 
       // Tampilkan notifikasi selamat datang
@@ -295,6 +305,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 // JENIS KELAMIN
                 _buildDropdownField(
                   label: 'Jenis Kelamin',
+                  hint: 'Pilih Jenis Kelamin',
                   value: selectedJenisKelamin,
                   items: opsiJenisKelamin,
                   onChanged: (val) {
@@ -549,9 +560,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               hint: hint != null
                   ? Text(
                       hint,
-                      style: TextStyle(
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontSize: 12.5,
-                        color: Colors.grey.shade400,
+                        color: Color(0xFF94A3B8),
                       ),
                     )
                   : null,

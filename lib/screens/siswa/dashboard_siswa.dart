@@ -247,7 +247,7 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '${profile.kelas} , NISN ${profile.nisn}',
+                                  '${profile.kelas.isNotEmpty ? profile.kelas : "-"} , NISN ${profile.nisn}',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -748,7 +748,7 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Siswa • ${profile.kelas}',
+                              'Siswa • ${profile.kelas.isNotEmpty ? profile.kelas : "-"}',
                               style: const TextStyle(
                                 color: Color(0xFFBAE6FD),
                                 fontSize: 12,

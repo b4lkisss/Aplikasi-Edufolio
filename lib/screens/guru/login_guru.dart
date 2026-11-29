@@ -78,11 +78,11 @@ class _LoginGuruState extends State<LoginGuru> {
         dataStore.profile.value = SiswaProfile(
           nama: user['nama_siswa'] ?? 'Siswa',
           nisn: user['nisn'] ?? '',
-          kelas: user['kelas'] ?? 'XII RPL B',
-          jurusan: user['jurusan'] ?? 'RPL',
+          kelas: user['kelas'] ?? '',
+          jurusan: user['jurusan'] ?? '',
           email: user['email'] ?? '',
           noTelpon: user['no_telepon'] ?? '',
-          jenisKelamin: user['jenis_kelamin'] ?? 'Laki-laki',
+          jenisKelamin: user['jenis_kelamin'] ?? '',
           avatarUrl: effectiveAvatar,
           avatarBytes: null,
         );

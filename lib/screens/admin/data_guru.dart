@@ -97,7 +97,7 @@ class _DataGuruState extends State<DataGuru> {
     final passwordController = TextEditingController();
     final konfirmasiPasswordController = TextEditingController();
 
-    String bidang = daftarBidang.first;
+    String? bidang;
     bool showPassword = false;
     bool showKonfirmasi = false;
 
@@ -301,6 +301,17 @@ class _DataGuruState extends State<DataGuru> {
                             return;
                           }
 
+                          if (bidang == null || bidang!.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Silakan pilih Bidang Mengajar terlebih dahulu',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
                           if (passwordController.text.isEmpty ||
                               konfirmasiPasswordController.text.isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -326,7 +337,7 @@ class _DataGuruState extends State<DataGuru> {
                           }
 
                           final nama = namaController.text.trim();
-                          final bidangVal = bidang;
+                          final bidangVal = bidang!;
                           final email = emailController.text.trim();
                           final nip = nipController.text.trim();
                           final pass = passwordController.text.trim();
@@ -410,10 +421,17 @@ class _DataGuruState extends State<DataGuru> {
     final passwordController = TextEditingController();
     final konfirmasiPasswordController = TextEditingController();
 
-    String bidang = guru['bidang'] ?? daftarBidang.first;
-    if (!daftarBidang.contains(bidang)) {
-      bidang = daftarBidang.first;
+    final rawBidang = (guru['bidang'] ?? '').toString().trim();
+    final List<String> opsiBidangEdit = [...daftarBidang];
+    if (rawBidang.isNotEmpty &&
+        rawBidang != 'Umum' &&
+        !opsiBidangEdit.contains(rawBidang)) {
+      opsiBidangEdit.insert(0, rawBidang);
     }
+    String? bidang =
+        (rawBidang.isNotEmpty && opsiBidangEdit.contains(rawBidang))
+            ? rawBidang
+            : null;
 
     bool showPassword = false;
     bool showKonfirmasi = false;
@@ -537,7 +555,7 @@ class _DataGuruState extends State<DataGuru> {
                                   fontSize: 12,
                                   color: primaryColor,
                                 ),
-                                items: daftarBidang.map((item) {
+                                items: opsiBidangEdit.map((item) {
                                   return DropdownMenuItem(
                                     value: item,
                                     child: Text(item),
@@ -618,6 +636,17 @@ class _DataGuruState extends State<DataGuru> {
                             return;
                           }
 
+                          if (bidang == null || bidang!.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Silakan pilih Bidang Mengajar terlebih dahulu',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
                           if (passwordController.text.isNotEmpty &&
                               passwordController.text !=
                                   konfirmasiPasswordController.text) {
@@ -631,10 +660,21 @@ class _DataGuruState extends State<DataGuru> {
                             return;
                           }
 
+                          if (bidang == null || bidang!.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Silakan pilih Bidang Mengajar terlebih dahulu',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
                           final updatedNama = namaController.text.trim();
                           final updatedEmail = emailController.text.trim();
                           final updatedNip = nipController.text.trim();
-                          final updatedBidang = bidang;
+                          final updatedBidang = bidang!;
                           final guruId = daftarGuru[index]['id'];
 
                           setState(() {

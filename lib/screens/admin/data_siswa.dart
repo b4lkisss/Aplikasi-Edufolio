@@ -100,27 +100,42 @@ class _DataSiswaState extends State<DataSiswa> {
     final nisnController =
         TextEditingController(text: siswa?['nisn'] ?? '');
 
-    String kelas = siswa?['kelas'] ?? 'X RPL A';
-    String jurusan = siswa?['jurusan'] ?? 'RPL';
-    String angkatan = siswa?['angkatan'] ?? '2026';
-
     final List<String> opsiKelas = [
       'X RPL A',
       'X RPL B',
       'XI RPL A',
       'XI RPL B',
+      'XII RPL A',
       'XII RPL B',
+      'X TKJ A',
       'X TKJ B',
       'XI TKJ A',
       'XII TKJ A',
+      'X DKV A',
+      'XI DKV A',
+      'XII DKV A',
     ];
 
-    final List<String> opsiJurusan = ['RPL', 'TKJ', 'DKV'];
+    final List<String> opsiJurusan = ['RPL', 'TKJ', 'DKV', 'AKL', 'MPLB'];
     final List<String> opsiAngkatan = ['2024', '2025', '2026'];
 
-    if (!opsiKelas.contains(kelas)) kelas = opsiKelas.first;
-    if (!opsiJurusan.contains(jurusan)) jurusan = opsiJurusan.first;
-    if (!opsiAngkatan.contains(angkatan)) angkatan = opsiAngkatan.first;
+    final String? rawKelas = siswa?['kelas']?.toString().trim();
+    final String? rawJurusan = siswa?['jurusan']?.toString().trim();
+    final String? rawAngkatan = siswa?['angkatan']?.toString().trim();
+
+    if (rawKelas != null && rawKelas.isNotEmpty && !opsiKelas.contains(rawKelas)) {
+      opsiKelas.insert(0, rawKelas);
+    }
+    if (rawJurusan != null && rawJurusan.isNotEmpty && !opsiJurusan.contains(rawJurusan)) {
+      opsiJurusan.insert(0, rawJurusan);
+    }
+    if (rawAngkatan != null && rawAngkatan.isNotEmpty && !opsiAngkatan.contains(rawAngkatan)) {
+      opsiAngkatan.insert(0, rawAngkatan);
+    }
+
+    String? kelas = (rawKelas != null && rawKelas.isNotEmpty) ? rawKelas : null;
+    String? jurusan = (rawJurusan != null && rawJurusan.isNotEmpty) ? rawJurusan : null;
+    String? angkatan = (rawAngkatan != null && rawAngkatan.isNotEmpty) ? rawAngkatan : null;
 
     showModalBottomSheet(
       context: context,
@@ -196,6 +211,7 @@ class _DataSiswaState extends State<DataSiswa> {
                           setSheetState(() => kelas = val);
                         }
                       },
+                      hint: 'Pilih Kelas',
                     ),
 
                     // JURUSAN
@@ -208,6 +224,7 @@ class _DataSiswaState extends State<DataSiswa> {
                           setSheetState(() => jurusan = val);
                         }
                       },
+                      hint: 'Pilih Jurusan',
                     ),
 
                     // ANGKATAN
@@ -220,6 +237,7 @@ class _DataSiswaState extends State<DataSiswa> {
                           setSheetState(() => angkatan = val);
                         }
                       },
+                      hint: 'Pilih Angkatan',
                     ),
 
                     const SizedBox(height: 10),
@@ -266,11 +284,24 @@ class _DataSiswaState extends State<DataSiswa> {
                             return;
                           }
 
+                          if (kelas == null ||
+                              jurusan == null ||
+                              angkatan == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Silakan pilih Kelas, Jurusan, dan Angkatan terlebih dahulu',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
                           final namaFinal = namaController.text.trim();
                           final nisnFinal = nisn;
-                          final kelasFinal = kelas;
-                          final jurusanFinal = jurusan;
-                          final angkatanFinal = angkatan;
+                          final kelasFinal = kelas!;
+                          final jurusanFinal = jurusan!;
+                          final angkatanFinal = angkatan!;
                           final emailFinal = index != null ? (daftarSiswa[index]['email'] ?? '') : '';
                           final siswaIdFinal = index != null ? daftarSiswa[index]['id'] : null;
 
@@ -1080,10 +1111,11 @@ class _DataSiswaState extends State<DataSiswa> {
   // DROPDOWN FORM BOTTOM SHEET (BORDER STYLE)
   Widget _buildSheetDropdown(
     String label,
-    String value,
+    String? value,
     List<String> items,
-    ValueChanged<String?> onChanged,
-  ) {
+    ValueChanged<String?> onChanged, {
+    String? hint,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -1111,6 +1143,13 @@ class _DataSiswaState extends State<DataSiswa> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: value,
+                hint: Text(
+                  hint ?? 'Pilih $label',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ),
                 isExpanded: true,
                 icon: Icon(
                   Icons.keyboard_arrow_down,

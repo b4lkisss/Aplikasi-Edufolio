@@ -25,9 +25,9 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
   late TextEditingController emailController;
   late TextEditingController noTelponController;
 
-  late String selectedKelas;
-  late String selectedJurusan;
-  late String selectedJenisKelamin;
+  String? selectedKelas;
+  String? selectedJurusan;
+  String? selectedJenisKelamin;
 
   Uint8List? selectedImageBytes;
 
@@ -69,15 +69,19 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
     emailController = TextEditingController(text: profile.email);
     noTelponController = TextEditingController(text: profile.noTelpon);
 
-    selectedKelas = opsiKelas.contains(profile.kelas)
-        ? profile.kelas
-        : 'XII RPL B';
-    selectedJurusan = opsiJurusan.contains(profile.jurusan)
-        ? profile.jurusan
-        : 'RPL';
-    selectedJenisKelamin = opsiJenisKelamin.contains(profile.jenisKelamin)
-        ? profile.jenisKelamin
-        : 'Perempuan';
+    final rawKelas = profile.kelas.trim();
+    final rawJurusan = profile.jurusan.trim();
+    final rawJk = profile.jenisKelamin.trim();
+
+    selectedKelas = opsiKelas.contains(rawKelas) ? rawKelas : null;
+    selectedJurusan = opsiJurusan.contains(rawJurusan) ? rawJurusan : null;
+    if (rawJk.toLowerCase() == 'laki-laki') {
+      selectedJenisKelamin = 'Laki-laki';
+    } else if (rawJk.toLowerCase() == 'perempuan') {
+      selectedJenisKelamin = 'Perempuan';
+    } else {
+      selectedJenisKelamin = null;
+    }
   }
 
   @override
@@ -127,15 +131,15 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
       nisn: nisnController.text.trim().isNotEmpty
           ? nisnController.text.trim()
           : '123445678',
-      kelas: selectedKelas,
-      jurusan: selectedJurusan,
+      kelas: selectedKelas ?? '',
+      jurusan: selectedJurusan ?? '',
       email: emailController.text.trim().isNotEmpty
           ? emailController.text.trim()
           : 'andi@gmail.com',
       noTelpon: noTelponController.text.trim().isNotEmpty
           ? noTelponController.text.trim()
           : '08819437942',
-      jenisKelamin: selectedJenisKelamin,
+      jenisKelamin: selectedJenisKelamin ?? '',
       avatarUrl: avatarUrl,
       avatarBytes: selectedImageBytes,
     );
@@ -389,6 +393,7 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
             _buildFieldLabel('Kelas'),
             _buildDropdownField(
               value: selectedKelas,
+              hint: 'Pilih Kelas',
               items: opsiKelas,
               onChanged: (val) {
                 if (val != null) {
@@ -403,6 +408,7 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
             _buildFieldLabel('Jurusan'),
             _buildDropdownField(
               value: selectedJurusan,
+              hint: 'Pilih Jurusan',
               items: opsiJurusan,
               onChanged: (val) {
                 if (val != null) {
@@ -435,6 +441,7 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
             _buildFieldLabel('Jenis Kelamin'),
             _buildDropdownField(
               value: selectedJenisKelamin,
+              hint: 'Pilih Jenis Kelamin',
               items: opsiJenisKelamin,
               onChanged: (val) {
                 if (val != null) {
@@ -491,7 +498,8 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
   }
 
   Widget _buildDropdownField({
-    required String value,
+    required String? value,
+    required String hint,
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
@@ -504,6 +512,13 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
+          hint: Text(
+            hint,
+            style: const TextStyle(
+              color: Color(0xFF64748B),
+              fontSize: 13,
+            ),
+          ),
           isExpanded: true,
           icon: const Icon(
             Icons.keyboard_arrow_down_rounded,

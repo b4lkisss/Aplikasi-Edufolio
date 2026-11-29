@@ -29,7 +29,7 @@ class _ProfilGuruState extends State<ProfilGuru> {
   final TextEditingController noTelponController =
       TextEditingController(text: '083930865308943');
 
-  String selectedGender = 'Laki-laki';
+  String? selectedGender;
   Uint8List? selectedImageBytes;
 
   final Color primaryBlue = const Color(0xFF254BD1);
@@ -46,7 +46,14 @@ class _ProfilGuruState extends State<ProfilGuru> {
     emailController.text = guru.email;
     tglLahirController.text = guru.tglLahir;
     noTelponController.text = guru.noTelpon;
-    selectedGender = guru.jenisKelamin;
+    final rawJk = guru.jenisKelamin.trim().toLowerCase();
+    if (rawJk == 'laki-laki') {
+      selectedGender = 'Laki-laki';
+    } else if (rawJk == 'perempuan') {
+      selectedGender = 'Perempuan';
+    } else {
+      selectedGender = null;
+    }
   }
 
   @override
@@ -139,7 +146,7 @@ class _ProfilGuruState extends State<ProfilGuru> {
       noTelpon: noTelponController.text.trim().isNotEmpty
           ? noTelponController.text.trim()
           : '083930865308943',
-      jenisKelamin: selectedGender,
+      jenisKelamin: selectedGender ?? '',
       avatarUrl: avatarUrl,
       avatarBytes: selectedImageBytes,
     );
@@ -424,6 +431,13 @@ class _ProfilGuruState extends State<ProfilGuru> {
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: selectedGender,
+                  hint: const Text(
+                    'Pilih Jenis Kelamin',
+                    style: TextStyle(
+                      color: Color(0xFF64748B),
+                      fontSize: 13.5,
+                    ),
+                  ),
                   isExpanded: true,
                   icon: const Icon(
                     Icons.keyboard_arrow_down_rounded,

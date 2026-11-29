@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
+import '../guru/detail_portofolio_guru.dart';
 import 'portofolio_data.dart';
 import 'detail_portofolio_siswa.dart';
 import 'tambah_portofolio_siswa.dart';
@@ -131,20 +132,22 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: primaryBlue,
-        foregroundColor: Colors.white,
-        tooltip: 'Tambah Portofolio',
-        child: const Icon(Icons.add),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const TambahPortofolioSiswa(),
-            ),
-          );
-        },
-      ),
+      floatingActionButton: AuthService.currentRole == 'Siswa'
+          ? FloatingActionButton(
+              backgroundColor: primaryBlue,
+              foregroundColor: Colors.white,
+              tooltip: 'Tambah Portofolio',
+              child: const Icon(Icons.add),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const TambahPortofolioSiswa(),
+                  ),
+                );
+              },
+            )
+          : null,
       body: RefreshIndicator(
         color: primaryBlue,
         backgroundColor: Colors.white,
@@ -367,12 +370,22 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DetailPortofolioSiswa(portofolio: item),
-          ),
-        );
+        if (AuthService.currentRole == 'Guru') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  DetailPortofolioGuru(portofolio: item.toMap()),
+            ),
+          );
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => DetailPortofolioSiswa(portofolio: item),
+            ),
+          );
+        }
       },
       child: Container(
         height: 86, // Ukuran card disamakan seragam

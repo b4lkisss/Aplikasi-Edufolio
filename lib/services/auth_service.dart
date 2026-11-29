@@ -176,11 +176,11 @@ class AuthService {
         store.profile.value = SiswaProfile(
           nama: response['nama_siswa'] ?? 'Siswa Edufolio',
           nisn: response['nisn'] ?? '-',
-          kelas: response['kelas'] ?? 'XII RPL B',
-          jurusan: response['jurusan'] ?? 'RPL',
+          kelas: response['kelas'] ?? '',
+          jurusan: response['jurusan'] ?? '',
           email: response['email'] ?? '',
           noTelpon: response['no_telepon'] ?? '-',
-          jenisKelamin: response['jenis_kelamin'] ?? 'Laki-laki',
+          jenisKelamin: response['jenis_kelamin'] ?? '',
           avatarUrl: avatarUrl,
           avatarBytes: null,
         );
@@ -287,7 +287,7 @@ class AuthService {
           bidang: response['bidang_mengajar'] ?? 'Guru Pengajar',
           email: response['email'] ?? '',
           noTelpon: response['no_telepon'] ?? '-',
-          jenisKelamin: response['jenis_kelamin'] ?? 'Laki-laki',
+          jenisKelamin: response['jenis_kelamin'] ?? '',
           avatarUrl: guruAvatarUrl,
           avatarBytes: null,
         );
@@ -371,7 +371,7 @@ class AuthService {
           nama: response['nama_admin'] ?? 'Administrator',
           email: response['email'] ?? '',
           noTelpon: response['no_telepon'] ?? '-',
-          jenisKelamin: response['jenis_kelamin'] ?? 'Laki-laki',
+          jenisKelamin: response['jenis_kelamin'] ?? '',
           avatarUrl: adminAvatarUrl,
           avatarBytes: null,
         );

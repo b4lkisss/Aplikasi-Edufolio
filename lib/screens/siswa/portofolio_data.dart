@@ -15,6 +15,35 @@ class PortofolioItem {
     return const AssetImage(defaultAvatar);
   }
 
+  /// Keterangan otomatis untuk rating skala 0 - 5
+  static String getRatingLabel(int rating) {
+    switch (rating.clamp(0, 5)) {
+      case 0:
+        return 'Belum Memenuhi Kriteria';
+      case 1:
+        return 'Kurang';
+      case 2:
+        return 'Perlu Ditingkatkan';
+      case 3:
+        return 'Cukup Baik';
+      case 4:
+        return 'Sangat Baik';
+      case 5:
+        return 'Istimewa';
+      default:
+        return 'Belum Memenuhi Kriteria';
+    }
+  }
+
+  /// Normalisasi nilai dari database (0-5 langsung dipakai; jika ada nilai lama > 5 dikonversi ke skala 0-5)
+  static int? normalizeRating(dynamic rawNilai) {
+    if (rawNilai == null) return null;
+    final parsed = int.tryParse(rawNilai.toString());
+    if (parsed == null) return null;
+    if (parsed <= 5) return parsed.clamp(0, 5);
+    return (parsed / 20).round().clamp(0, 5);
+  }
+
   final String id;
   final String judul;
   final String kategori; // Prestasi & Lomba, Sertifikat, Projek, Organisasi
@@ -30,12 +59,10 @@ class PortofolioItem {
   final String tanggalUnggah;
   final String namaSiswa;
   final String kelas;
+  final String nisn;
   final String avatarUrl;
   String? catatan;
-  int? kreativitas;
-  int? kualitas;
-  int? relevansi;
-  int? dokumentasi;
+  int? rating; // Skala 0 - 5
 
   final String? idSiswa;
 
@@ -55,12 +82,10 @@ class PortofolioItem {
     this.tanggalUnggah = '12 Apr 2025',
     this.namaSiswa = 'Siswa',
     this.kelas = 'XII RPL B',
+    this.nisn = '-',
     this.avatarUrl = defaultAvatar,
     this.catatan,
-    this.kreativitas,
-    this.kualitas,
-    this.relevansi,
-    this.dokumentasi,
+    this.rating,
     this.idSiswa,
   }) : skills = skills ?? [];
 
@@ -82,19 +107,12 @@ class PortofolioItem {
       'waktu': tanggalUnggah,
       'nama_siswa': namaSiswa,
       'kelas': kelas,
+      'nisn': nisn,
       'avatar': avatarUrl,
       'catatan': catatan,
-      'kreativitas': kreativitas,
-      'kualitas': kualitas,
-      'relevansi': relevansi,
-      'dokumentasi': dokumentasi,
       'id_siswa': idSiswa,
-      'nilai': (kreativitas != null &&
-              kualitas != null &&
-              relevansi != null &&
-              dokumentasi != null)
-          ? ((kreativitas! + kualitas! + relevansi! + dokumentasi!) * 5)
-          : null,
+      'rating': rating,
+      'nilai': rating,
     };
   }
 }
@@ -113,11 +131,11 @@ class SiswaProfile {
   SiswaProfile({
     this.nama = 'Siswa',
     this.nisn = '-',
-    this.kelas = 'XII RPL B',
-    this.jurusan = 'RPL',
+    this.kelas = '',
+    this.jurusan = '',
     this.email = '',
     this.noTelpon = '-',
-    this.jenisKelamin = 'Laki-laki',
+    this.jenisKelamin = '',
     this.avatarUrl = 'assets/images/default_avatar.png',
     this.avatarBytes,
   });
@@ -141,7 +159,7 @@ class GuruProfile {
     this.email = '',
     this.tglLahir = '-',
     this.noTelpon = '-',
-    this.jenisKelamin = 'Laki-laki',
+    this.jenisKelamin = '',
     this.avatarUrl = 'assets/images/default_avatar.png',
     this.avatarBytes,
   });
@@ -160,7 +178,7 @@ class AdminProfile {
     this.nama = 'Administrator',
     this.email = 'admin@edufolio.com',
     this.noTelpon = '-',
-    this.jenisKelamin = 'Laki-laki',
+    this.jenisKelamin = '',
     this.tglLahir = '-',
     this.avatarUrl = 'assets/images/default_avatar.png',
     this.avatarBytes,
@@ -267,6 +285,18 @@ class PortofolioDataStore {
           iconColor: const Color(0xFFDC2626),
         ));
       }
+      if (item.rating != null) {
+        realNotifs.add(AppNotification(
+          id: 'rated_${item.id}',
+          title: 'Penilaian Portofolio',
+          message:
+              'Portofolio "${item.judul}" mendapat rating ${item.rating}/5 (${PortofolioItem.getRatingLabel(item.rating!)}).',
+          time: item.tanggalUnggah,
+          role: 'siswa',
+          icon: Icons.star_rounded,
+          iconColor: const Color(0xFF254BD1),
+        ));
+      }
     }
 
     notifications.value = realNotifs;
@@ -331,48 +361,38 @@ class PortofolioDataStore {
     }
   }
 
-  void updatePenilaian(
+  Future<bool> updatePenilaian(
     String id, {
-    int? kreativitas,
-    int? kualitas,
-    int? relevansi,
-    int? dokumentasi,
+    required int rating,
     String? catatan,
-  }) {
+  }) async {
+    final safeRating = rating.clamp(0, 5);
     final list = [...portofolioList.value];
     final index = list.indexWhere((element) => element.id == id);
     if (index != -1) {
       final old = list[index];
-      old.kreativitas = kreativitas;
-      old.kualitas = kualitas;
-      old.relevansi = relevansi;
-      old.dokumentasi = dokumentasi;
+      old.rating = safeRating;
       old.catatan = catatan;
       portofolioList.value = list;
-
-      final totalScore = ((kreativitas ?? 0) +
-              (kualitas ?? 0) +
-              (relevansi ?? 0) +
-              (dokumentasi ?? 0)) *
-          5;
 
       addNotification(AppNotification(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         title: 'Penilaian Diterima',
-        message: 'Guru telah memberikan penilaian bintang untuk portofolio "${old.judul}".',
+        message:
+            'Guru memberikan rating $safeRating/5 (${PortofolioItem.getRatingLabel(safeRating)}) pada portofolio "${old.judul}".',
         time: 'Baru saja',
         role: 'siswa',
         icon: Icons.star_rounded,
-        iconColor: const Color(0xFFF59E0B),
+        iconColor: const Color(0xFF254BD1),
       ));
-
-      // Simpan penilaian ke Supabase
-      PortofolioService.simpanPenilaian(
-        idPortofolio: id,
-        nilai: totalScore,
-        catatan: catatan,
-      );
     }
+
+    // Simpan penilaian (integer 0-5 & catatan teks) ke Supabase
+    return await PortofolioService.simpanPenilaian(
+      idPortofolio: id,
+      nilai: safeRating,
+      catatan: catatan,
+    );
   }
 
   void deletePortofolio(String id) {

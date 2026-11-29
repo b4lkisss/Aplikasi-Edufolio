@@ -147,22 +147,26 @@ class _TambahPortofolioSiswaState extends State<TambahPortofolioSiswa> {
       return;
     }
 
+    if (skillController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan isi skill yang terlibat!'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() {
       isLoading = true;
     });
 
     // Ambil skills dari input dipisahkan koma
-    List<String> skillsList = [];
-    if (skillController.text.trim().isNotEmpty) {
-      skillsList = skillController.text
-          .split(',')
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
-    }
-    if (skillsList.isEmpty) {
-      skillsList = ['Kreativitas', 'Kerjasama Tim'];
-    }
+    final List<String> skillsList = skillController.text
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
 
     final dayStr = selectedDate!.day.toString().padLeft(2, '0');
     final monthStr = selectedDate!.month.toString().padLeft(2, '0');
@@ -201,6 +205,7 @@ class _TambahPortofolioSiswaState extends State<TambahPortofolioSiswa> {
       status: 'Menunggu',
       namaSiswa: profile.nama,
       kelas: profile.kelas,
+      nisn: profile.nisn,
       imageUrl: finalImageUrl,
       imageBytes: selectedImageBytes,
       tanggalUnggah: formattedDate,
@@ -416,7 +421,7 @@ class _TambahPortofolioSiswaState extends State<TambahPortofolioSiswa> {
               _buildLabel('Skill yang Terlibat'),
               _buildTextInput(
                 controller: skillController,
-                hintText: 'Tambah skill',
+                hintText: 'Contoh: Flutter, UI/UX, Kerjasama Tim',
               ),
 
               const SizedBox(height: 14),

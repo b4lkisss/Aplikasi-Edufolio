@@ -79,32 +79,43 @@ class PortofolioService {
         }
       }
 
-      // A. Insert ke tabel portofolio_siswa
+      final basePayload = <String, dynamic>{
+        'id_siswa': idSiswa,
+        'id_kategori': idKategori,
+        'judul_portofolio': judul,
+        'deskripsi': deskripsi,
+        'tanggal_portofolio': tglFormatted,
+        'link_pendukung': link,
+        'file_pendukung': fileUrl ?? link,
+      };
+
+      final cleanPeran = (peran ?? '').trim();
+      final cleanSkills = (skills != null && skills.isNotEmpty)
+          ? skills.map((s) => s.trim()).where((s) => s.isNotEmpty).join(', ')
+          : '';
+
+      // A. Insert ke tabel portofolio_siswa (mendukung kolom peran & skills/skill)
       Map<String, dynamic> portoResponse;
       try {
-        // Coba insert dengan kolom peran & skills (jika sudah ada di DB)
         portoResponse = await supabase.from('portofolio_siswa').insert({
-          'id_siswa': idSiswa,
-          'id_kategori': idKategori,
-          'judul_portofolio': judul,
-          'deskripsi': deskripsi,
-          'tanggal_portofolio': tglFormatted,
-          'link_pendukung': link,
-          'file_pendukung': fileUrl ?? link,
-          'peran': peran ?? 'Kontributor Utama',
-          'skills': (skills != null && skills.isNotEmpty) ? skills.join(',') : '',
+          ...basePayload,
+          'peran': cleanPeran,
+          'skills': cleanSkills,
         }).select().single();
       } catch (_) {
-        // Fallback: insert tanpa kolom peran & skills (kolom belum ditambahkan di DB)
-        portoResponse = await supabase.from('portofolio_siswa').insert({
-          'id_siswa': idSiswa,
-          'id_kategori': idKategori,
-          'judul_portofolio': judul,
-          'deskripsi': deskripsi,
-          'tanggal_portofolio': tglFormatted,
-          'link_pendukung': link,
-          'file_pendukung': fileUrl ?? link,
-        }).select().single();
+        try {
+          portoResponse = await supabase.from('portofolio_siswa').insert({
+            ...basePayload,
+            'peran': cleanPeran,
+            'skill': cleanSkills,
+          }).select().single();
+        } catch (_) {
+          portoResponse = await supabase
+              .from('portofolio_siswa')
+              .insert(basePayload)
+              .select()
+              .single();
+        }
       }
 
       final idPortofolio = portoResponse['id_portofolio'];
@@ -130,14 +141,7 @@ class PortofolioService {
   static Future<List<PortofolioItem>> fetchAllPortofolio() async {
     try {
       final res = await supabase.from('portofolio_siswa').select('''
-        id_portofolio,
-        judul_portofolio,
-        deskripsi,
-        tanggal_portofolio,
-        link_pendukung,
-        file_pendukung,
-        peran,
-        skills,
+        *,
         siswa:id_siswa (id_siswa, nama_siswa, kelas, nisn),
         kategori:id_kategori (id_kategori, nama_kategori),
         verifikasi (id_verifikasi, status_verifikasi, catatan),
@@ -188,15 +192,14 @@ class PortofolioService {
           catatanVerifikasi = verif['catatan'];
         }
 
-        // Penilaian
-        int? nilai;
+        // Penilaian (skala 0 - 5)
+        int? rating;
         String? catatanNilai;
         if (row['penilaian'] != null && (row['penilaian'] as List).isNotEmpty) {
-          final pen = (row['penilaian'] as List).first;
-          if (pen['nilai'] != null) {
-            nilai = int.tryParse(pen['nilai'].toString());
-          }
-          catatanNilai = pen['catatan'];
+          final penList = row['penilaian'] as List;
+          final pen = penList.last;
+          rating = PortofolioItem.normalizeRating(pen['nilai']);
+          catatanNilai = pen['catatan']?.toString();
         }
 
         final filePendukung = row['file_pendukung']?.toString() ?? '';
@@ -206,17 +209,34 @@ class PortofolioService {
                 ? link
                 : 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80');
 
-        // Peran & Skills dari Supabase (kolom baru), fallback ke kosong jika belum ada
-        final String peranDb = row['peran']?.toString() ?? '';
-        final String skillsRaw = row['skills']?.toString() ?? '';
-        final List<String> skillsDb = skillsRaw.isNotEmpty
-            ? skillsRaw.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList()
-            : [];
+        // Peran & Skills dari Supabase (mendukung kolom 'skills' maupun 'skill', baik teks koma maupun list)
+        final String peranDb = (row['peran'] ?? '').toString().trim();
+        final dynamic rawSkills = row['skills'] ?? row['skill'];
+        List<String> skillsDb = [];
+        if (rawSkills is List) {
+          skillsDb = rawSkills
+              .map((s) => s.toString().trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
+        } else if (rawSkills != null && rawSkills.toString().trim().isNotEmpty) {
+          skillsDb = rawSkills
+              .toString()
+              .replaceAll('[', '')
+              .replaceAll(']', '')
+              .replaceAll('"', '')
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
+        }
+
+        final String tingkatDb = (row['tingkat'] ?? 'Provinsi').toString().trim();
 
         items.add(PortofolioItem(
           id: id,
           judul: judul,
           kategori: namaKategori,
+          tingkat: tingkatDb.isNotEmpty ? tingkatDb : 'Provinsi',
           deskripsi: deskripsi,
           tanggal: tgl,
           peran: peranDb,
@@ -225,12 +245,12 @@ class PortofolioService {
           status: status,
           namaSiswa: namaSiswa,
           kelas: kelas,
+          nisn: (nisnStr != null && nisnStr.isNotEmpty) ? nisnStr : '-',
           avatarUrl: siswaAvatar,
-          catatan: catatanNilai ?? catatanVerifikasi,
-          kreativitas: nilai != null ? (nilai / 20).round().clamp(1, 5) : null,
-          kualitas: nilai != null ? (nilai / 20).round().clamp(1, 5) : null,
-          relevansi: nilai != null ? (nilai / 20).round().clamp(1, 5) : null,
-          dokumentasi: nilai != null ? (nilai / 20).round().clamp(1, 5) : null,
+          catatan: (catatanNilai != null && catatanNilai.trim().isNotEmpty)
+              ? catatanNilai
+              : catatanVerifikasi,
+          rating: rating,
           imageUrl: img,
           tanggalUnggah: tgl,
           idSiswa: idSiswaStr,
@@ -284,36 +304,52 @@ class PortofolioService {
     }
   }
 
-  // 6. SIMPAN PENILAIAN (ROLE GURU)
+  // 6. SIMPAN PENILAIAN (ROLE GURU - SKALA 0 SAMPAI 5)
   static Future<bool> simpanPenilaian({
     required dynamic idPortofolio,
-    required int nilai, // 0 - 100
+    required int nilai, // 0 - 5
     String? catatan,
   }) async {
     try {
       final tgl = DateTime.now().toIso8601String().substring(0, 10);
-      final idGuru = AuthService.currentUser != null
+      final portId = int.tryParse(idPortofolio.toString()) ?? idPortofolio;
+      final safeNilai = nilai.clamp(0, 5);
+
+      dynamic idGuru = AuthService.currentUser != null
           ? AuthService.currentUser!['id_guru']
           : null;
+
+      if (idGuru == null) {
+        try {
+          final firstGuru = await supabase
+              .from('guru')
+              .select('id_guru')
+              .limit(1)
+              .maybeSingle();
+          if (firstGuru != null) {
+            idGuru = firstGuru['id_guru'];
+          }
+        } catch (_) {}
+      }
 
       final existing = await supabase
           .from('penilaian')
           .select('id_penilaian')
-          .eq('id_portofolio', idPortofolio)
+          .eq('id_portofolio', portId)
           .maybeSingle();
 
       if (existing != null) {
         await supabase.from('penilaian').update({
-          'nilai': nilai,
-          'catatan': catatan,
+          'nilai': safeNilai,
+          'catatan': catatan ?? '',
           'tanggal_penilaian': tgl,
           if (idGuru != null) 'id_guru': idGuru,
-        }).eq('id_portofolio', idPortofolio);
+        }).eq('id_portofolio', portId);
       } else {
         await supabase.from('penilaian').insert({
-          'id_portofolio': idPortofolio,
-          'nilai': nilai,
-          'catatan': catatan,
+          'id_portofolio': portId,
+          'nilai': safeNilai,
+          'catatan': catatan ?? '',
           'tanggal_penilaian': tgl,
           if (idGuru != null) 'id_guru': idGuru,
         });
