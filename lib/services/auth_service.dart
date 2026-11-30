@@ -161,7 +161,7 @@ class AuthService {
             'siswa',
             userId.isNotEmpty ? userId : nisnId,
             secondaryId: nisnId,
-            allowRoleFallback: true,
+            allowRoleFallback: false,
           );
           if (storageAvatar != null && storageAvatar.isNotEmpty) {
             avatarUrl = storageAvatar;
@@ -269,7 +269,7 @@ class AuthService {
             'guru',
             userId.isNotEmpty ? userId : nipId,
             secondaryId: nipId,
-            allowRoleFallback: true,
+            allowRoleFallback: false,
           );
           if (storageAvatar != null && storageAvatar.isNotEmpty) {
             guruAvatarUrl = storageAvatar;
@@ -355,7 +355,7 @@ class AuthService {
           final storageAvatar = await StorageService.getFotoProfilUser(
             'admin',
             userId,
-            allowRoleFallback: true,
+            allowRoleFallback: false,
           );
           if (storageAvatar != null && storageAvatar.isNotEmpty) {
             adminAvatarUrl = storageAvatar;

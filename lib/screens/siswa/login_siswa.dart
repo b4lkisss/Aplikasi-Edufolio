@@ -57,11 +57,10 @@ class _LoginSiswaState extends State<LoginSiswa> {
       final dataStore = PortofolioDataStore();
       if (role == 'Siswa') {
         if (user != null) {
-          final loadedAvatar = dataStore.profile.value.avatarUrl;
           final rawFoto = (user['foto_profil'] ?? user['avatar_url'])?.toString().trim();
-          final effectiveAvatar = (loadedAvatar.isNotEmpty && loadedAvatar.startsWith('http'))
-              ? loadedAvatar
-              : ((rawFoto != null && rawFoto.isNotEmpty) ? rawFoto : PortofolioItem.defaultAvatar);
+          final effectiveAvatar = (rawFoto != null && rawFoto.isNotEmpty)
+              ? rawFoto
+              : PortofolioItem.defaultAvatar;
           dataStore.profile.value = SiswaProfile(
             nama: user['nama_siswa'] ?? 'Siswa',
             nisn: user['nisn'] ?? '',
@@ -76,11 +75,10 @@ class _LoginSiswaState extends State<LoginSiswa> {
         }
       } else if (role == 'Guru') {
         if (user != null) {
-          final loadedAvatar = dataStore.guruProfile.value.avatarUrl;
           final rawFoto = (user['foto_profil'] ?? user['avatar_url'])?.toString().trim();
-          final effectiveAvatar = (loadedAvatar.isNotEmpty && loadedAvatar.startsWith('http'))
-              ? loadedAvatar
-              : ((rawFoto != null && rawFoto.isNotEmpty) ? rawFoto : PortofolioItem.defaultAvatar);
+          final effectiveAvatar = (rawFoto != null && rawFoto.isNotEmpty)
+              ? rawFoto
+              : PortofolioItem.defaultAvatar;
           dataStore.guruProfile.value = GuruProfile(
             nama: user['nama_guru'] ?? 'Guru',
             nip: user['nip'] ?? '',
@@ -92,11 +90,10 @@ class _LoginSiswaState extends State<LoginSiswa> {
         }
       } else if (role == 'Admin') {
         if (user != null) {
-          final loadedAvatar = dataStore.adminProfile.value.avatarUrl;
           final rawFoto = (user['foto_profil'] ?? user['avatar_url'])?.toString().trim();
-          final effectiveAvatar = (loadedAvatar.isNotEmpty && loadedAvatar.startsWith('http'))
-              ? loadedAvatar
-              : ((rawFoto != null && rawFoto.isNotEmpty) ? rawFoto : PortofolioItem.defaultAvatar);
+          final effectiveAvatar = (rawFoto != null && rawFoto.isNotEmpty)
+              ? rawFoto
+              : PortofolioItem.defaultAvatar;
           dataStore.adminProfile.value = AdminProfile(
             nama: user['nama_admin'] ?? 'Administrator',
             email: user['email'] ?? 'admin@edufolio.com',
