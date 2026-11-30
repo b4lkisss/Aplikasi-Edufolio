@@ -14,7 +14,7 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
   final Color cardBgColor = const Color(0xFFD5D8DC);
 
   int currentPage = 1;
-  final int itemsPerPage = 8;
+  final int itemsPerPage = 5;
   bool isLoading = false;
 
   List<Map<String, dynamic>> daftarKategori = [];
@@ -389,14 +389,6 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Colors.black,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () {},
-                    icon: Icon(
-                      Icons.notifications,
-                      color: primaryColor,
                     ),
                   ),
                 ],

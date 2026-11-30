@@ -101,6 +101,18 @@ class _DataSiswaState extends State<DataSiswa> {
     final nisnController =
         TextEditingController(text: siswa?['nisn'] ?? '');
 
+    final emailController =
+        TextEditingController(text: siswa?['email'] ?? '');
+
+    final usernameController =
+        TextEditingController(text: siswa?['username'] ?? '');
+
+    final passwordController = TextEditingController();
+    final konfirmasiPasswordController = TextEditingController();
+
+    bool showPassword = false;
+    bool showKonfirmasi = false;
+
     final List<String> opsiKelas = List.from(AppConstants.daftarKelas);
     final List<String> opsiJurusan = List.from(AppConstants.daftarJurusan);
     final List<String> opsiAngkatan = ['2024', '2025', '2026'];
@@ -226,6 +238,61 @@ class _DataSiswaState extends State<DataSiswa> {
                       hint: 'Pilih Angkatan',
                     ),
 
+                    const SizedBox(height: 4),
+
+                    // SECTION DATA AKUN (EMAIL, USERNAME, PASSWORD)
+                    Text(
+                      'Data Akun',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: primaryColor,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // EMAIL
+                    _buildSheetInput(
+                      'Email',
+                      emailController,
+                      'Contoh: siswa@edufolio.com',
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+
+                    // USERNAME
+                    _buildSheetInput(
+                      'Username',
+                      usernameController,
+                      'Contoh: balqis123',
+                    ),
+
+                    // PASSWORD
+                    _buildSheetPasswordInput(
+                      'Password',
+                      passwordController,
+                      siswa == null ? 'Buat Password Akun' : 'Kosongkan jika tidak ingin diubah',
+                      showPassword,
+                      () {
+                        setSheetState(() {
+                          showPassword = !showPassword;
+                        });
+                      },
+                    ),
+
+                    // KONFIRMASI PASSWORD
+                    _buildSheetPasswordInput(
+                      'Konfirmasi Password',
+                      konfirmasiPasswordController,
+                      'Ulangi Password Akun',
+                      showKonfirmasi,
+                      () {
+                        setSheetState(() {
+                          showKonfirmasi = !showKonfirmasi;
+                        });
+                      },
+                    ),
+
                     const SizedBox(height: 10),
 
                     // TOMBOL SIMPAN DATA
@@ -254,17 +321,49 @@ class _DataSiswaState extends State<DataSiswa> {
                             return;
                           }
 
+                          final emailVal = emailController.text.trim();
+                          if (emailVal.isNotEmpty && !emailVal.contains('@')) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Format email tidak valid'),
+                              ),
+                            );
+                            return;
+                          }
+
+                          final pass = passwordController.text.trim();
+                          final konfirmPass = konfirmasiPasswordController.text.trim();
+
+                          if (siswa == null && pass.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Password akun wajib diisi untuk siswa baru'),
+                              ),
+                            );
+                            return;
+                          }
+
+                          if (pass.isNotEmpty && pass != konfirmPass) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Konfirmasi password tidak cocok'),
+                              ),
+                            );
+                            return;
+                          }
+
                           final nisn = nisnController.text.trim();
                           final nisnSudahAda = daftarSiswa.any((item) {
-                            return item['nisn'] == nisn &&
+                            return item['nisn']?.toString().trim() == nisn &&
                                 (index == null ||
                                     daftarSiswa.indexOf(item) != index);
                           });
 
                           if (nisnSudahAda) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('NISN sudah terdaftar'),
+                              SnackBar(
+                                content: Text('NISN "$nisn" sudah terdaftar pada akun siswa lain!'),
+                                backgroundColor: Colors.red,
                               ),
                             );
                             return;
@@ -288,26 +387,9 @@ class _DataSiswaState extends State<DataSiswa> {
                           final kelasFinal = kelas!;
                           final jurusanFinal = jurusan!;
                           final angkatanFinal = angkatan!;
-                          final emailFinal = index != null ? (daftarSiswa[index]['email'] ?? '') : '';
+                          final emailFinal = emailVal;
+                          final usernameFinal = usernameController.text.trim();
                           final siswaIdFinal = index != null ? daftarSiswa[index]['id'] : null;
-
-                          setState(() {
-                            final dataBaru = {
-                              'nama': namaFinal,
-                              'nisn': nisnFinal,
-                              'kelas': kelasFinal,
-                              'jurusan': jurusanFinal,
-                              'angkatan': angkatanFinal,
-                              'avatar': 0,
-                            };
-
-                            if (index == null) {
-                              daftarSiswa.add(dataBaru);
-                            } else {
-                              daftarSiswa[index] = dataBaru;
-                            }
-                            currentPage = 1;
-                          });
 
                           Navigator.pop(sheetContext);
 
@@ -316,11 +398,12 @@ class _DataSiswaState extends State<DataSiswa> {
                             final res = await MasterDataService.tambahSiswa(
                               nama: namaFinal,
                               nisn: nisnFinal,
-                              email: '',
-                              password: '',
+                              email: emailFinal,
+                              password: pass,
                               kelas: kelasFinal,
                               jurusan: jurusanFinal,
                               angkatan: angkatanFinal,
+                              username: usernameFinal,
                             );
 
                             if (res['success'] == true) {
@@ -334,7 +417,6 @@ class _DataSiswaState extends State<DataSiswa> {
                                 );
                               }
                             } else {
-                              // Rollback state lokal jika gagal
                               await _fetchSiswaFromSupabase();
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -357,6 +439,7 @@ class _DataSiswaState extends State<DataSiswa> {
                                 kelas: kelasFinal,
                                 jurusan: jurusanFinal,
                                 angkatan: angkatanFinal,
+                                password: pass.isNotEmpty ? pass : null,
                               );
                               await _fetchSiswaFromSupabase();
                               if (mounted) {
@@ -1079,6 +1162,84 @@ class _DataSiswaState extends State<DataSiswa> {
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(
+                    color: primaryColor,
+                    width: 1,
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(
+                    color: primaryColor,
+                    width: 1,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(
+                    color: primaryColor,
+                    width: 1.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // INPUT PASSWORD BOTTOM SHEET
+  Widget _buildSheetPasswordInput(
+    String label,
+    TextEditingController controller,
+    String hint,
+    bool isVisible,
+    VoidCallback toggleVisibility,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: primaryColor,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 44,
+            child: TextField(
+              controller: controller,
+              obscureText: !isVisible,
+              style: TextStyle(
+                fontSize: 12,
+                color: primaryColor,
+              ),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade400,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                suffixIcon: IconButton(
+                  onPressed: toggleVisibility,
+                  icon: Icon(
+                    isVisible ? Icons.visibility : Icons.visibility_off,
+                    size: 18,
+                    color: primaryColor,
+                  ),
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
