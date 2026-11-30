@@ -233,7 +233,7 @@ class _DataSiswaState extends State<DataSiswa> {
                       width: double.infinity,
                       height: 44,
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
                           if (namaController.text.trim().isEmpty ||
                               nisnController.text.trim().isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -313,7 +313,7 @@ class _DataSiswaState extends State<DataSiswa> {
 
                           // Sync ke Supabase
                           if (index == null) {
-                            MasterDataService.tambahSiswa(
+                            final res = await MasterDataService.tambahSiswa(
                               nama: namaFinal,
                               nisn: nisnFinal,
                               email: '',
@@ -322,9 +322,34 @@ class _DataSiswaState extends State<DataSiswa> {
                               jurusan: jurusanFinal,
                               angkatan: angkatanFinal,
                             );
+
+                            if (res['success'] == true) {
+                              await _fetchSiswaFromSupabase();
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Siswa berhasil ditambahkan ke Supabase'),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              }
+                            } else {
+                              // Rollback state lokal jika gagal
+                              await _fetchSiswaFromSupabase();
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      res['message'] ?? 'Gagal menambahkan siswa',
+                                    ),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            }
                           } else {
                             if (siswaIdFinal != null) {
-                              MasterDataService.updateSiswa(
+                              await MasterDataService.updateSiswa(
                                 id: siswaIdFinal,
                                 nama: namaFinal,
                                 nisn: nisnFinal,
@@ -333,19 +358,17 @@ class _DataSiswaState extends State<DataSiswa> {
                                 jurusan: jurusanFinal,
                                 angkatan: angkatanFinal,
                               );
+                              await _fetchSiswaFromSupabase();
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Data siswa berhasil diperbarui'),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              }
                             }
                           }
-
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                siswa == null
-                                    ? 'Siswa berhasil ditambahkan'
-                                    : 'Data siswa berhasil diperbarui',
-                              ),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,

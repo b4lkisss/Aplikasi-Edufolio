@@ -30,28 +30,41 @@ class PortofolioService {
     }
   }
 
-  // 2. DAPATKAN ID SISWA AKTIF
-  static Future<dynamic> getActiveSiswaId() async {
-    if (AuthService.currentUser != null &&
-        AuthService.currentUser!['id_siswa'] != null) {
-      return AuthService.currentUser!['id_siswa'];
+  // 2. DAPATKAN IDENTITAS SISWA AKTIF (NISN SEBAGAI UTAMA, ID_SISWA SEBAGAI LEGACY)
+  static Future<Map<String, dynamic>> getActiveSiswaIdentity() async {
+    String? nisn;
+    dynamic idSiswa;
+
+    if (AuthService.currentUser != null) {
+      nisn = AuthService.currentUser!['nisn']?.toString();
+      idSiswa = AuthService.currentUser!['id_siswa'];
+    }
+
+    if (nisn != null && nisn.isNotEmpty) {
+      return {'nisn': nisn, 'id_siswa': idSiswa};
     }
 
     try {
-      // Ambil siswa pertama yang ada di database jika belum login
       final firstSiswa = await supabase
           .from('siswa')
-          .select('id_siswa')
+          .select('nisn, id_siswa')
           .limit(1)
           .maybeSingle();
 
       if (firstSiswa != null) {
-        return firstSiswa['id_siswa'];
+        return {
+          'nisn': firstSiswa['nisn']?.toString(),
+          'id_siswa': firstSiswa['id_siswa'],
+        };
       }
-    } catch (e) {
-      // Abaikan
-    }
-    return 1;
+    } catch (_) {}
+
+    return {'nisn': nisn ?? '', 'id_siswa': idSiswa};
+  }
+
+  static Future<dynamic> getActiveSiswaId() async {
+    final identity = await getActiveSiswaIdentity();
+    return identity['id_siswa'] ?? 1;
   }
 
   // 3. TAMBAH PORTOFOLIO KE SUPABASE (Tabel portofolio_siswa & verifikasi)
@@ -67,7 +80,9 @@ class PortofolioService {
     String? tanggal,
   }) async {
     try {
-      final idSiswa = await getActiveSiswaId();
+      final identity = await getActiveSiswaIdentity();
+      final String? activeNisn = identity['nisn'];
+      final dynamic legacyIdSiswa = identity['id_siswa'];
       final idKategori = await getOrCreateKategoriId(kategori);
 
       String tglFormatted = tanggal ??
@@ -80,7 +95,8 @@ class PortofolioService {
       }
 
       final basePayload = <String, dynamic>{
-        'id_siswa': idSiswa,
+        if (activeNisn != null && activeNisn.isNotEmpty) 'nisn': activeNisn,
+        if (legacyIdSiswa != null) 'id_siswa': legacyIdSiswa,
         'id_kategori': idKategori,
         'judul_portofolio': judul,
         'deskripsi': deskripsi,
@@ -140,13 +156,37 @@ class PortofolioService {
   // 4. AMBIL SEMUA PORTOFOLIO DARI SUPABASE
   static Future<List<PortofolioItem>> fetchAllPortofolio() async {
     try {
-      final res = await supabase.from('portofolio_siswa').select('''
-        *,
-        siswa:id_siswa (id_siswa, nama_siswa, kelas, nisn),
-        kategori:id_kategori (id_kategori, nama_kategori),
-        verifikasi (id_verifikasi, status_verifikasi, catatan),
-        penilaian (id_penilaian, nilai, catatan)
-      ''').order('id_portofolio', ascending: false);
+      dynamic res;
+      try {
+        // Query dengan foreign key baru nisn
+        res = await supabase.from('portofolio_siswa').select('''
+          *,
+          siswa (nisn, id_siswa, nama_siswa, kelas),
+          kategori:id_kategori (id_kategori, nama_kategori),
+          verifikasi (id_verifikasi, status_verifikasi, catatan, nip, id_guru),
+          penilaian (id_penilaian, nilai, catatan, nip, id_guru)
+        ''').order('id_portofolio', ascending: false);
+      } catch (_) {
+        // Fallback jika constraint eksplisit dibutuhkan
+        try {
+          res = await supabase.from('portofolio_siswa').select('''
+            *,
+            siswa:fk_portofolio_siswa_nisn (nisn, id_siswa, nama_siswa, kelas),
+            kategori:id_kategori (id_kategori, nama_kategori),
+            verifikasi (id_verifikasi, status_verifikasi, catatan, nip, id_guru),
+            penilaian (id_penilaian, nilai, catatan, nip, id_guru)
+          ''').order('id_portofolio', ascending: false);
+        } catch (_) {
+          // Fallback ke relasi id_siswa lama jika belum dimigrasi penuh
+          res = await supabase.from('portofolio_siswa').select('''
+            *,
+            siswa:id_siswa (id_siswa, nama_siswa, kelas, nisn),
+            kategori:id_kategori (id_kategori, nama_kategori),
+            verifikasi (id_verifikasi, status_verifikasi, catatan),
+            penilaian (id_penilaian, nilai, catatan)
+          ''').order('id_portofolio', ascending: false);
+        }
+      }
 
       final avatarMap = await StorageService.getAllAvatarUrlsMap();
       final List<PortofolioItem> items = [];
@@ -174,8 +214,13 @@ class PortofolioService {
           kelas = row['siswa']['kelas'] ?? kelas;
           idSiswaStr = row['siswa']['id_siswa']?.toString();
           nisnStr = row['siswa']['nisn']?.toString();
-        } else if (row['id_siswa'] != null) {
-          idSiswaStr = row['id_siswa'].toString();
+        } else {
+          if (row['nisn'] != null) {
+            nisnStr = row['nisn'].toString();
+          }
+          if (row['id_siswa'] != null) {
+            idSiswaStr = row['id_siswa'].toString();
+          }
         }
 
         final String siswaAvatar =
@@ -271,9 +316,20 @@ class PortofolioService {
   }) async {
     try {
       final tgl = DateTime.now().toIso8601String().substring(0, 10);
-      final idGuru = AuthService.currentUser != null
+      final activeNip = AuthService.currentUser != null
+          ? AuthService.currentUser!['nip']?.toString()
+          : null;
+      final legacyIdGuru = AuthService.currentUser != null
           ? AuthService.currentUser!['id_guru']
           : null;
+
+      final payload = <String, dynamic>{
+        'status_verifikasi': newStatus,
+        'catatan': catatan,
+        'tanggal_verifikasi': tgl,
+        if (activeNip != null && activeNip.isNotEmpty) 'nip': activeNip,
+        if (legacyIdGuru != null) 'id_guru': legacyIdGuru,
+      };
 
       // Cek apakah sudah ada entri verifikasi
       final existing = await supabase
@@ -283,19 +339,11 @@ class PortofolioService {
           .maybeSingle();
 
       if (existing != null) {
-        await supabase.from('verifikasi').update({
-          'status_verifikasi': newStatus,
-          'catatan': catatan,
-          'tanggal_verifikasi': tgl,
-          if (idGuru != null) 'id_guru': idGuru,
-        }).eq('id_portofolio', idPortofolio);
+        await supabase.from('verifikasi').update(payload).eq('id_portofolio', idPortofolio);
       } else {
         await supabase.from('verifikasi').insert({
           'id_portofolio': idPortofolio,
-          'status_verifikasi': newStatus,
-          'catatan': catatan,
-          'tanggal_verifikasi': tgl,
-          if (idGuru != null) 'id_guru': idGuru,
+          ...payload,
         });
       }
       return true;
@@ -315,22 +363,34 @@ class PortofolioService {
       final portId = int.tryParse(idPortofolio.toString()) ?? idPortofolio;
       final safeNilai = nilai.clamp(0, 5);
 
-      dynamic idGuru = AuthService.currentUser != null
+      String? activeNip = AuthService.currentUser != null
+          ? AuthService.currentUser!['nip']?.toString()
+          : null;
+      dynamic legacyIdGuru = AuthService.currentUser != null
           ? AuthService.currentUser!['id_guru']
           : null;
 
-      if (idGuru == null) {
+      if (activeNip == null && legacyIdGuru == null) {
         try {
           final firstGuru = await supabase
               .from('guru')
-              .select('id_guru')
+              .select('nip, id_guru')
               .limit(1)
               .maybeSingle();
           if (firstGuru != null) {
-            idGuru = firstGuru['id_guru'];
+            activeNip = firstGuru['nip']?.toString();
+            legacyIdGuru = firstGuru['id_guru'];
           }
         } catch (_) {}
       }
+
+      final payload = <String, dynamic>{
+        'nilai': safeNilai,
+        'catatan': catatan ?? '',
+        'tanggal_penilaian': tgl,
+        if (activeNip != null && activeNip.isNotEmpty) 'nip': activeNip,
+        if (legacyIdGuru != null) 'id_guru': legacyIdGuru,
+      };
 
       final existing = await supabase
           .from('penilaian')
@@ -339,19 +399,11 @@ class PortofolioService {
           .maybeSingle();
 
       if (existing != null) {
-        await supabase.from('penilaian').update({
-          'nilai': safeNilai,
-          'catatan': catatan ?? '',
-          'tanggal_penilaian': tgl,
-          if (idGuru != null) 'id_guru': idGuru,
-        }).eq('id_portofolio', portId);
+        await supabase.from('penilaian').update(payload).eq('id_portofolio', portId);
       } else {
         await supabase.from('penilaian').insert({
           'id_portofolio': portId,
-          'nilai': safeNilai,
-          'catatan': catatan ?? '',
-          'tanggal_penilaian': tgl,
-          if (idGuru != null) 'id_guru': idGuru,
+          ...payload,
         });
       }
       return true;

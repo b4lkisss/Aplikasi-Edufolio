@@ -288,7 +288,7 @@ class _DataGuruState extends State<DataGuru> {
                       width: double.infinity,
                       height: 44,
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
                           if (namaController.text.trim().isEmpty ||
                               emailController.text.trim().isEmpty ||
                               nipController.text.trim().isEmpty) {
@@ -343,22 +343,23 @@ class _DataGuruState extends State<DataGuru> {
                           final nip = nipController.text.trim();
                           final pass = passwordController.text.trim();
 
-                          setState(() {
-                            daftarGuru.insert(0, {
-                              'nama': nama,
-                              'bidang': bidangVal,
-                              'email': email,
-                              'nip': nip,
-                              'password': pass,
-                              'telepon': '',
-                              'gender': 'Laki-laki',
-                              'aktif': true,
-                            });
-                            currentPage = 1;
-                          });
+                          // Validasi cepat: Cek apakah NIP sudah ada di memori lokal tabel saat ini
+                          final nipSudahAda = daftarGuru.any((g) => g['nip']?.toString().trim() == nip);
+                          if (nipSudahAda) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('NIP "$nip" sudah terdaftar pada akun guru lain!'),
+                                backgroundColor: Colors.red,
+                                duration: const Duration(seconds: 4),
+                              ),
+                            );
+                            return;
+                          }
 
-                          // Simpan ke Supabase
-                          MasterDataService.tambahGuru(
+                          Navigator.pop(sheetContext);
+
+                          // Tampilkan proses dan simpan ke Supabase
+                          final res = await MasterDataService.tambahGuru(
                             nama: nama,
                             nip: nip,
                             email: email,
@@ -366,16 +367,33 @@ class _DataGuruState extends State<DataGuru> {
                             bidang: bidangVal,
                           );
 
-                          Navigator.pop(sheetContext);
+                          if (res['success'] == true) {
+                            // Muat ulang daftar guru dari Supabase agar data langsung sinkron
+                            await _fetchGuruFromSupabase();
 
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Guru berhasil ditambahkan',
-                              ),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Guru berhasil ditambahkan ke Supabase',
+                                  ),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
+                          } else {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    res['message'] ?? 'Gagal menambahkan guru ke database',
+                                  ),
+                                  backgroundColor: Colors.red,
+                                  duration: const Duration(seconds: 4),
+                                ),
+                              );
+                            }
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
@@ -624,7 +642,7 @@ class _DataGuruState extends State<DataGuru> {
                       width: double.infinity,
                       height: 44,
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
                           if (namaController.text.trim().isEmpty ||
                               emailController.text.trim().isEmpty ||
                               nipController.text.trim().isEmpty) {
@@ -690,9 +708,9 @@ class _DataGuruState extends State<DataGuru> {
                             currentPage = 1;
                           });
 
-                          if (guruId != null) {
+                          if (guruId != null || updatedNip.isNotEmpty) {
                             MasterDataService.updateGuru(
-                              id: guruId,
+                              id: guruId ?? updatedNip,
                               nama: updatedNama,
                               nip: updatedNip,
                               email: updatedEmail,
@@ -700,7 +718,7 @@ class _DataGuruState extends State<DataGuru> {
                               password: passwordController.text.isNotEmpty
                                   ? passwordController.text.trim()
                                   : null,
-                            );
+                            ).then((_) => _fetchGuruFromSupabase());
                           }
 
                           Navigator.pop(sheetContext);

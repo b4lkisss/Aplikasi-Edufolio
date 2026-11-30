@@ -322,13 +322,20 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
               ValueListenableBuilder<List<PortofolioItem>>(
                 valueListenable: dataStore.portofolioList,
                 builder: (context, items, _) {
-                  // Saring portofolio agar siswa hanya melihat karyanya sendiri jika id_siswa cocok
-                  final activeSiswaId = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
+                  // Saring portofolio agar siswa hanya melihat karyanya sendiri berdasarkan NISN (dengan fallback id_siswa)
+                  final activeNisn = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
+                      ? AuthService.currentUser!['nisn']?.toString()
+                      : null;
+                  final activeLegacyId = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
                       ? AuthService.currentUser!['id_siswa']?.toString()
                       : null;
 
-                  final siswaItems = activeSiswaId != null
-                      ? items.where((i) => i.idSiswa == null || i.idSiswa == activeSiswaId).toList()
+                  final siswaItems = (activeNisn != null || activeLegacyId != null)
+                      ? items.where((i) {
+                          if (activeNisn != null && activeNisn.isNotEmpty && i.nisn == activeNisn) return true;
+                          if (activeLegacyId != null && activeLegacyId.isNotEmpty && i.idSiswa == activeLegacyId) return true;
+                          return false;
+                        }).toList()
                       : items;
 
                   // Filter berdasarkan periode waktu terpilih
@@ -442,12 +449,19 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
                   ValueListenableBuilder<List<PortofolioItem>>(
                     valueListenable: dataStore.portofolioList,
                     builder: (context, items, _) {
-                      final activeSiswaId = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
+                      final activeNisn = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
+                          ? AuthService.currentUser!['nisn']?.toString()
+                          : null;
+                      final activeLegacyId = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
                           ? AuthService.currentUser!['id_siswa']?.toString()
                           : null;
 
-                      final siswaItems = activeSiswaId != null
-                          ? items.where((i) => i.idSiswa == null || i.idSiswa == activeSiswaId).toList()
+                      final siswaItems = (activeNisn != null || activeLegacyId != null)
+                          ? items.where((i) {
+                              if (activeNisn != null && activeNisn.isNotEmpty && i.nisn == activeNisn) return true;
+                              if (activeLegacyId != null && activeLegacyId.isNotEmpty && i.idSiswa == activeLegacyId) return true;
+                              return false;
+                            }).toList()
                           : items;
 
                       if (siswaItems.isEmpty) {

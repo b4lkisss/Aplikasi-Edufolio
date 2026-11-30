@@ -158,12 +158,19 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
           valueListenable: dataStore.portofolioList,
           builder: (context, allItems, _) {
           // Hanya tampilkan portofolio milik siswa aktif jika login sebagai siswa
-          final activeSiswaId = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
+          final activeNisn = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
+              ? AuthService.currentUser!['nisn']?.toString()
+              : null;
+          final activeLegacyId = (AuthService.currentUser != null && AuthService.currentRole == 'Siswa')
               ? AuthService.currentUser!['id_siswa']?.toString()
               : null;
 
-          final siswaItems = activeSiswaId != null
-              ? allItems.where((i) => i.idSiswa == null || i.idSiswa == activeSiswaId).toList()
+          final siswaItems = (activeNisn != null || activeLegacyId != null)
+              ? allItems.where((i) {
+                  if (activeNisn != null && activeNisn.isNotEmpty && i.nisn == activeNisn) return true;
+                  if (activeLegacyId != null && activeLegacyId.isNotEmpty && i.idSiswa == activeLegacyId) return true;
+                  return false;
+                }).toList()
               : allItems;
 
           // FILTER BERDASARKAN KATEGORI & PENCARIAN

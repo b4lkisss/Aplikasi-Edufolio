@@ -82,10 +82,10 @@ class _DetailSiswaState extends State<DetailSiswa> {
                   builder: (context, allPortofolio, _) {
                     // Filter portofolio yang benar-benar milik siswa ini
                     final studentPortofolio = allPortofolio.where((p) {
+                      final matchNisn = nisn != '-' && (p.nisn == nisn || p.idSiswa == nisn);
                       final matchId = siswaId != null && siswaId.isNotEmpty && p.idSiswa == siswaId;
-                      final matchNisn = nisn != '-' && p.idSiswa == nisn;
                       final matchNama = p.namaSiswa.toLowerCase().trim() == nama.toString().toLowerCase().trim();
-                      return matchId || matchNisn || matchNama;
+                      return matchNisn || matchId || matchNama;
                     }).toList();
 
                     // Hitung statistik real dari database

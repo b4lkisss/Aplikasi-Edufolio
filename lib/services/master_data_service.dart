@@ -11,10 +11,18 @@ class MasterDataService {
   // 1. Ambil Semua Data Guru
   static Future<List<Map<String, dynamic>>> getDaftarGuru() async {
     try {
-      final res = await supabase
-          .from('guru')
-          .select()
-          .order('id_guru', ascending: false);
+      dynamic res;
+      try {
+        res = await supabase
+            .from('guru')
+            .select()
+            .order('nip', ascending: true);
+      } catch (_) {
+        res = await supabase
+            .from('guru')
+            .select()
+            .order('id_guru', ascending: false);
+      }
 
       final avatarMap = await StorageService.getAllAvatarUrlsMap();
       final List<Map<String, dynamic>> list = [];
@@ -24,14 +32,15 @@ class MasterDataService {
         final dbAvatar = item['foto_profil'] ?? item['avatar_url'];
         final resolvedAvatar = (dbAvatar != null && dbAvatar.toString().startsWith('http'))
             ? dbAvatar.toString()
-            : (avatarMap['guru_$idStr'] ?? avatarMap['guru_$nipStr']);
+            : (avatarMap['guru_$nipStr'] ?? avatarMap['guru_$idStr']);
 
         list.add({
-          'id': item['id_guru'],
+          'id': item['nip'] ?? item['id_guru'],
+          'nip': item['nip'] ?? '',
+          'id_guru': item['id_guru'],
           'nama': item['nama_guru'] ?? '',
           'bidang': item['bidang_mengajar'] ?? 'Umum',
           'email': item['email'] ?? '',
-          'nip': item['nip'] ?? '',
           'password': item['password'] ?? '',
           'jenis_kelamin': item['jenis_kelamin'] ?? 'Laki-laki',
           'gender': item['jenis_kelamin'] ?? 'Laki-laki',
@@ -54,34 +63,135 @@ class MasterDataService {
     required String password,
     required String bidang,
     String jenisKelamin = 'Laki-laki',
+    String? noTelepon,
   }) async {
     try {
-      final res = await supabase.from('guru').insert({
-        'nama_guru': nama,
-        'nip': nip,
-        'email': email,
+      final cleanNip = nip.trim();
+      final cleanEmail = email.trim();
+
+      // 1. Validasi Keunikan NIP & Email sebelum insert
+      try {
+        final existingByNip = await supabase
+            .from('guru')
+            .select('nip, email')
+            .eq('nip', cleanNip)
+            .maybeSingle();
+
+        if (existingByNip != null) {
+          return {
+            'success': false,
+            'message': 'NIP "$cleanNip" sudah terdaftar pada akun guru lain!',
+          };
+        }
+
+        if (cleanEmail.isNotEmpty) {
+          final existingByEmail = await supabase
+              .from('guru')
+              .select('nip, email')
+              .ilike('email', cleanEmail)
+              .maybeSingle();
+
+          if (existingByEmail != null) {
+            return {
+              'success': false,
+              'message': 'Email "$cleanEmail" sudah terdaftar pada akun guru lain!',
+            };
+          }
+        }
+      } catch (_) {
+        // Lanjutkan jika query check mengalami kendala RLS
+      }
+
+      final baseData = <String, dynamic>{
+        'nama_guru': nama.trim(),
+        'nip': cleanNip,
+        'email': cleanEmail,
         'password': password,
         'bidang_mengajar': bidang,
         'jenis_kelamin': jenisKelamin,
-      }).select().single();
+        if (noTelepon != null && noTelepon.isNotEmpty) 'no_telepon': noTelepon,
+      };
+
+      Map<String, dynamic>? res;
+      try {
+        res = await supabase.from('guru').insert(baseData).select().maybeSingle();
+      } catch (insertErr) {
+        final errStr = insertErr.toString();
+        // Cek jika terjadi error duplikasi data / unique constraint violation
+        if (errStr.contains('23505') ||
+            errStr.contains('unique') ||
+            errStr.contains('duplicate key') ||
+            errStr.contains('already exists')) {
+          if (errStr.contains('nip') || errStr.contains('guru_pkey')) {
+            return {
+              'success': false,
+              'message': 'NIP "$cleanNip" sudah terdaftar pada akun guru lain!',
+            };
+          }
+          if (errStr.contains('email')) {
+            return {
+              'success': false,
+              'message': 'Email "$cleanEmail" sudah terdaftar pada akun guru lain!',
+            };
+          }
+          return {
+            'success': false,
+            'message': 'NIP "$cleanNip" sudah terdaftar pada akun guru lain!',
+          };
+        }
+
+        // Jika kolom jenis_kelamin atau no_telepon belum ada di tabel guru
+        if (errStr.contains('jenis_kelamin') || errStr.contains('PGRST204')) {
+          baseData.remove('jenis_kelamin');
+          baseData.remove('no_telepon');
+          try {
+            res = await supabase.from('guru').insert(baseData).select().maybeSingle();
+          } catch (retryErr) {
+            final retryErrStr = retryErr.toString();
+            if (retryErrStr.contains('23505') ||
+                retryErrStr.contains('unique') ||
+                retryErrStr.contains('duplicate key')) {
+              return {
+                'success': false,
+                'message': 'NIP "$cleanNip" sudah terdaftar pada akun guru lain!',
+              };
+            }
+            rethrow;
+          }
+        } else {
+          rethrow;
+        }
+      }
+
+      final resultData = res ?? Map<String, dynamic>.from(baseData);
 
       return {
         'success': true,
         'data': {
-          'id': res['id_guru'],
-          'nama': res['nama_guru'],
-          'bidang': res['bidang_mengajar'],
-          'email': res['email'],
-          'nip': res['nip'],
-          'password': res['password'],
+          'id': resultData['nip'] ?? resultData['id_guru'] ?? cleanNip,
+          'nama': resultData['nama_guru'] ?? nama,
+          'bidang': resultData['bidang_mengajar'] ?? bidang,
+          'email': resultData['email'] ?? cleanEmail,
+          'nip': resultData['nip'] ?? cleanNip,
+          'password': resultData['password'] ?? password,
         }
       };
     } catch (e) {
+      final errStr = e.toString();
+      if (errStr.contains('23505') ||
+          errStr.contains('unique') ||
+          errStr.contains('duplicate key') ||
+          errStr.contains('already exists')) {
+        return {
+          'success': false,
+          'message': 'NIP "$nip" sudah terdaftar pada akun guru lain!',
+        };
+      }
       return {'success': false, 'message': e.toString()};
     }
   }
 
-  // 3. Update Data Guru
+  // 3. Update Data Guru (Prioritaskan NIP sebagai Primary Key baru)
   static Future<bool> updateGuru({
     required dynamic id,
     required String nama,
@@ -100,28 +210,58 @@ class MasterDataService {
         if (password != null && password.isNotEmpty) 'password': password,
       };
 
+      // Prioritas query menggunakan nip
+      final targetKey = (nip.isNotEmpty) ? 'nip' : (id.toString().length > 5 ? 'nip' : 'id_guru');
+      final targetVal = (targetKey == 'nip') ? nip : id;
+
       if (avatarUrl != null) {
         try {
-          await supabase.from('guru').update({...baseData, 'foto_profil': avatarUrl}).eq('id_guru', id);
+          await supabase.from('guru').update({...baseData, 'foto_profil': avatarUrl}).eq(targetKey, targetVal);
         } catch (_) {
-          await supabase.from('guru').update(baseData).eq('id_guru', id);
+          await supabase.from('guru').update(baseData).eq(targetKey, targetVal);
         }
       } else {
-        await supabase.from('guru').update(baseData).eq('id_guru', id);
+        await supabase.from('guru').update(baseData).eq(targetKey, targetVal);
       }
       return true;
     } catch (e) {
-      return false;
+      // Fallback jika id_guru digunakan
+      try {
+        await supabase.from('guru').update({
+          'nama_guru': nama,
+          'nip': nip,
+          'email': email,
+          'bidang_mengajar': bidang,
+          if (password != null && password.isNotEmpty) 'password': password,
+        }).eq('id_guru', id);
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
   }
 
-  // 4. Hapus Guru
+  // 4. Hapus Guru (Prioritaskan NIP sebagai Primary Key baru)
   static Future<bool> hapusGuru(dynamic id) async {
     try {
+      final idStr = id.toString();
+      // Jika formatnya menyerupai NIP (angka panjang) coba hapus via nip dulu
+      if (idStr.length > 5) {
+        try {
+          await supabase.from('guru').delete().eq('nip', idStr);
+          return true;
+        } catch (_) {}
+      }
+
       await supabase.from('guru').delete().eq('id_guru', id);
       return true;
     } catch (e) {
-      return false;
+      try {
+        await supabase.from('guru').delete().eq('nip', id.toString());
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
   }
 
@@ -132,10 +272,18 @@ class MasterDataService {
   // 1. Ambil Semua Data Siswa
   static Future<List<Map<String, dynamic>>> getDaftarSiswa() async {
     try {
-      final res = await supabase
-          .from('siswa')
-          .select()
-          .order('id_siswa', ascending: false);
+      dynamic res;
+      try {
+        res = await supabase
+            .from('siswa')
+            .select()
+            .order('nisn', ascending: true);
+      } catch (_) {
+        res = await supabase
+            .from('siswa')
+            .select()
+            .order('id_siswa', ascending: false);
+      }
 
       final avatarMap = await StorageService.getAllAvatarUrlsMap();
       final List<Map<String, dynamic>> list = [];
@@ -145,12 +293,13 @@ class MasterDataService {
         final dbAvatar = item['foto_profil'] ?? item['avatar_url'];
         final resolvedAvatar = (dbAvatar != null && dbAvatar.toString().startsWith('http'))
             ? dbAvatar.toString()
-            : (avatarMap['siswa_$idStr'] ?? avatarMap['siswa_$nisnStr']);
+            : (avatarMap['siswa_$nisnStr'] ?? avatarMap['siswa_$idStr']);
 
         list.add({
-          'id': item['id_siswa'],
-          'nama': item['nama_siswa'] ?? '',
+          'id': item['nisn'] ?? item['id_siswa'],
           'nisn': item['nisn'] ?? '',
+          'id_siswa': item['id_siswa'],
+          'nama': item['nama_siswa'] ?? '',
           'email': item['email'] ?? '',
           'kelas': item['kelas'] ?? 'X RPL A',
           'jurusan': item['jurusan'] ?? 'RPL',
@@ -185,10 +334,44 @@ class MasterDataService {
     String username = '',
   }) async {
     try {
+      final cleanNisn = nisn.trim();
+      final cleanEmail = email.trim();
+
+      // 1. Validasi Keunikan NISN & Email sebelum insert
+      try {
+        final queryOr = cleanEmail.isNotEmpty
+            ? 'nisn.eq.$cleanNisn,email.eq.$cleanEmail'
+            : 'nisn.eq.$cleanNisn';
+
+        final existing = await supabase
+            .from('siswa')
+            .select('nisn, email')
+            .or(queryOr)
+            .maybeSingle();
+
+        if (existing != null) {
+          if (existing['nisn']?.toString().trim() == cleanNisn) {
+            return {
+              'success': false,
+              'message': 'NISN "$cleanNisn" sudah terdaftar pada akun siswa lain!',
+            };
+          }
+          if (cleanEmail.isNotEmpty &&
+              existing['email']?.toString().trim().toLowerCase() == cleanEmail.toLowerCase()) {
+            return {
+              'success': false,
+              'message': 'Email "$cleanEmail" sudah terdaftar pada akun siswa lain!',
+            };
+          }
+        }
+      } catch (_) {
+        // Lanjutkan jika query check mengalami kendala RLS
+      }
+
       final data = {
-        'nama_siswa': nama,
-        'nisn': nisn,
-        'email': email,
+        'nama_siswa': nama.trim(),
+        'nisn': cleanNisn,
+        'email': cleanEmail,
         'password': password,
         'kelas': kelas,
         'jurusan': jurusan,
@@ -204,6 +387,20 @@ class MasterDataService {
       try {
         res = await supabase.from('siswa').insert(data).select().single();
       } catch (e) {
+        final errStr = e.toString();
+        if (errStr.contains('23505') || errStr.contains('unique') || errStr.contains('duplicate key')) {
+          if (errStr.contains('nisn')) {
+            return {
+              'success': false,
+              'message': 'NISN "$cleanNisn" sudah terdaftar pada akun siswa lain!',
+            };
+          }
+          return {
+            'success': false,
+            'message': 'Data NISN atau Email sudah digunakan!',
+          };
+        }
+
         if (data.containsKey('username')) {
           data.remove('username');
           res = await supabase.from('siswa').insert(data).select().single();
@@ -215,7 +412,7 @@ class MasterDataService {
       return {
         'success': true,
         'data': {
-          'id': res['id_siswa'],
+          'id': res['nisn'] ?? res['id_siswa'] ?? cleanNisn,
           'nama': res['nama_siswa'],
           'nisn': res['nisn'],
           'email': res['email'],
@@ -225,11 +422,18 @@ class MasterDataService {
         }
       };
     } catch (e) {
+      final errStr = e.toString();
+      if (errStr.contains('23505') || errStr.contains('unique') || errStr.contains('duplicate key')) {
+        return {
+          'success': false,
+          'message': 'NISN "$nisn" sudah terdaftar pada akun siswa lain!',
+        };
+      }
       return {'success': false, 'message': e.toString()};
     }
   }
 
-  // 3. Update Data Siswa
+  // 3. Update Data Siswa (Prioritaskan NISN sebagai Primary Key baru)
   static Future<bool> updateSiswa({
     required dynamic id,
     required String nama,
@@ -252,28 +456,57 @@ class MasterDataService {
         if (password != null && password.isNotEmpty) 'password': password,
       };
 
+      final targetKey = (nisn.isNotEmpty) ? 'nisn' : (id.toString().length > 5 ? 'nisn' : 'id_siswa');
+      final targetVal = (targetKey == 'nisn') ? nisn : id;
+
       if (avatarUrl != null) {
         try {
-          await supabase.from('siswa').update({...baseData, 'foto_profil': avatarUrl}).eq('id_siswa', id);
+          await supabase.from('siswa').update({...baseData, 'foto_profil': avatarUrl}).eq(targetKey, targetVal);
         } catch (_) {
-          await supabase.from('siswa').update(baseData).eq('id_siswa', id);
+          await supabase.from('siswa').update(baseData).eq(targetKey, targetVal);
         }
       } else {
-        await supabase.from('siswa').update(baseData).eq('id_siswa', id);
+        await supabase.from('siswa').update(baseData).eq(targetKey, targetVal);
       }
       return true;
     } catch (e) {
-      return false;
+      try {
+        await supabase.from('siswa').update({
+          'nama_siswa': nama,
+          'nisn': nisn,
+          'email': email,
+          'kelas': kelas,
+          'jurusan': jurusan,
+          if (angkatan != null) 'tahun_ajaran': angkatan,
+          if (password != null && password.isNotEmpty) 'password': password,
+        }).eq('id_siswa', id);
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
   }
 
-  // 4. Hapus Siswa
+  // 4. Hapus Siswa (Prioritaskan NISN sebagai Primary Key baru)
   static Future<bool> hapusSiswa(dynamic id) async {
     try {
+      final idStr = id.toString();
+      if (idStr.length > 5) {
+        try {
+          await supabase.from('siswa').delete().eq('nisn', idStr);
+          return true;
+        } catch (_) {}
+      }
+
       await supabase.from('siswa').delete().eq('id_siswa', id);
       return true;
     } catch (e) {
-      return false;
+      try {
+        await supabase.from('siswa').delete().eq('nisn', id.toString());
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
   }
 

@@ -24,18 +24,26 @@ class AuthService {
   }) async {
     try {
       //mengecek apakah email atau NISN sudah terdaftar
+      final cleanEmail = email.trim();
+      final cleanNisn = nisn.trim();
       final existing = await supabase
           .from('siswa')
-          .select('id_siswa, email, nisn')
-          .or('email.eq.$email,nisn.eq.$nisn')
+          .select('nisn, email, id_siswa')
+          .or('email.eq.$cleanEmail,nisn.eq.$cleanNisn')
           .maybeSingle();
 
       if (existing != null) {
-        if (existing['email'] == email) {
-          return {'success': false, 'message': 'Email sudah terdaftar!'};
+        if (existing['nisn']?.toString().trim() == cleanNisn) {
+          return {
+            'success': false,
+            'message': 'NISN "$cleanNisn" sudah terdaftar! Gunakan NISN lain atau masuk ke akun Anda.',
+          };
         }
-        if (existing['nisn'] == nisn) {
-          return {'success': false, 'message': 'NISN sudah terdaftar!'};
+        if (existing['email']?.toString().trim().toLowerCase() == cleanEmail.toLowerCase()) {
+          return {
+            'success': false,
+            'message': 'Email "$cleanEmail" sudah terdaftar! Gunakan email lain.',
+          };
         }
       }
 
@@ -155,12 +163,12 @@ class AuthService {
 
         // Jika foto_profil tidak tersimpan di database, cek apakah pengguna memiliki foto di Supabase Storage
         if (avatarUrl == null || avatarUrl.isEmpty || !avatarUrl.startsWith('http')) {
-          final userId = response['id_siswa']?.toString() ?? '';
           final nisnId = response['nisn']?.toString() ?? '';
+          final userId = response['id_siswa']?.toString() ?? '';
           final storageAvatar = await StorageService.getFotoProfilUser(
             'siswa',
-            userId.isNotEmpty ? userId : nisnId,
-            secondaryId: nisnId,
+            nisnId.isNotEmpty ? nisnId : userId,
+            secondaryId: userId,
             allowRoleFallback: false,
           );
           if (storageAvatar != null && storageAvatar.isNotEmpty) {
@@ -263,12 +271,12 @@ class AuthService {
 
         // Jika foto_profil tidak tersimpan di database, cek apakah guru memiliki foto di Supabase Storage
         if (guruAvatarUrl == null || guruAvatarUrl.isEmpty || !guruAvatarUrl.startsWith('http')) {
-          final userId = response['id_guru']?.toString() ?? '';
           final nipId = response['nip']?.toString() ?? '';
+          final userId = response['id_guru']?.toString() ?? '';
           final storageAvatar = await StorageService.getFotoProfilUser(
             'guru',
-            userId.isNotEmpty ? userId : nipId,
-            secondaryId: nipId,
+            nipId.isNotEmpty ? nipId : userId,
+            secondaryId: userId,
             allowRoleFallback: false,
           );
           if (storageAvatar != null && storageAvatar.isNotEmpty) {
