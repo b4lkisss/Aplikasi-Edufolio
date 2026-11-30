@@ -411,4 +411,20 @@ class PortofolioService {
       return false;
     }
   }
+
+  // 7. AMBIL ID PORTOFOLIO TERTINGGI SAAT INI (UNTUK BASELINE NOTIFIKASI GURU BARU)
+  static Future<int> getMaxPortofolioId() async {
+    try {
+      final row = await supabase
+          .from('portofolio_siswa')
+          .select('id_portofolio')
+          .order('id_portofolio', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      if (row != null && row['id_portofolio'] != null) {
+        return int.tryParse(row['id_portofolio'].toString()) ?? 0;
+      }
+    } catch (_) {}
+    return 0;
+  }
 }

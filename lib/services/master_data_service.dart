@@ -1,4 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../screens/siswa/portofolio_data.dart';
+import 'portofolio_service.dart';
 import 'storage_service.dart';
 
 class MasterDataService {
@@ -140,8 +142,19 @@ class MasterDataService {
           };
         }
 
-        // Jika kolom jenis_kelamin atau no_telepon belum ada di tabel guru
-        if (errStr.contains('jenis_kelamin') || errStr.contains('PGRST204')) {
+        // Jika id_guru wajib diisi manual karena tidak auto-increment (23502)
+        if (errStr.contains('23502') && errStr.contains('id_guru')) {
+          final lastRow = await supabase
+              .from('guru')
+              .select('id_guru')
+              .order('id_guru', ascending: false)
+              .limit(1)
+              .maybeSingle();
+          final nextId = ((lastRow?['id_guru'] as num?)?.toInt() ?? 0) + 1;
+          baseData['id_guru'] = nextId;
+          res = await supabase.from('guru').insert(baseData).select().maybeSingle();
+        } else if (errStr.contains('jenis_kelamin') || errStr.contains('PGRST204')) {
+          // Jika kolom jenis_kelamin atau no_telepon belum ada di tabel guru
           baseData.remove('jenis_kelamin');
           baseData.remove('no_telepon');
           try {
@@ -164,6 +177,16 @@ class MasterDataService {
       }
 
       final resultData = res ?? Map<String, dynamic>.from(baseData);
+
+      // Catat baseline ID portofolio tertinggi saat akun guru baru dibuat
+      // agar notifikasi guru baru dimulai dari kosong
+      try {
+        int maxPortoId = await PortofolioService.getMaxPortofolioId();
+        final storeMax = PortofolioDataStore().currentMaxPortofolioId;
+        if (storeMax > maxPortoId) maxPortoId = storeMax;
+        PortofolioDataStore().setGuruBaseline(cleanNip, maxPortoId);
+        await StorageService.saveGuruNotifBaseline(cleanNip, maxPortoId);
+      } catch (_) {}
 
       return {
         'success': true,
@@ -368,7 +391,7 @@ class MasterDataService {
         // Lanjutkan jika query check mengalami kendala RLS
       }
 
-      final data = {
+      final data = <String, dynamic>{
         'nama_siswa': nama.trim(),
         'nisn': cleanNisn,
         'email': cleanEmail,
@@ -383,9 +406,9 @@ class MasterDataService {
         data['username'] = username;
       }
 
-      Map<String, dynamic> res;
+      Map<String, dynamic>? res;
       try {
-        res = await supabase.from('siswa').insert(data).select().single();
+        res = await supabase.from('siswa').insert(data).select().maybeSingle();
       } catch (e) {
         final errStr = e.toString();
         if (errStr.contains('23505') || errStr.contains('unique') || errStr.contains('duplicate key')) {
@@ -401,24 +424,36 @@ class MasterDataService {
           };
         }
 
-        if (data.containsKey('username')) {
+        if (errStr.contains('23502') && errStr.contains('id_siswa')) {
+          final lastRow = await supabase
+              .from('siswa')
+              .select('id_siswa')
+              .order('id_siswa', ascending: false)
+              .limit(1)
+              .maybeSingle();
+          final nextId = ((lastRow?['id_siswa'] as num?)?.toInt() ?? 0) + 1;
+          data['id_siswa'] = nextId;
+          res = await supabase.from('siswa').insert(data).select().maybeSingle();
+        } else if (data.containsKey('username')) {
           data.remove('username');
-          res = await supabase.from('siswa').insert(data).select().single();
+          res = await supabase.from('siswa').insert(data).select().maybeSingle();
         } else {
           rethrow;
         }
       }
 
+      final resultData = res ?? Map<String, dynamic>.from(data);
+
       return {
         'success': true,
         'data': {
-          'id': res['nisn'] ?? res['id_siswa'] ?? cleanNisn,
-          'nama': res['nama_siswa'],
-          'nisn': res['nisn'],
-          'email': res['email'],
-          'kelas': res['kelas'],
-          'jurusan': res['jurusan'],
-          'angkatan': res['tahun_ajaran'],
+          'id': resultData['nisn'] ?? resultData['id_siswa'] ?? cleanNisn,
+          'nama': resultData['nama_siswa'] ?? nama,
+          'nisn': resultData['nisn'] ?? cleanNisn,
+          'email': resultData['email'] ?? cleanEmail,
+          'kelas': resultData['kelas'] ?? kelas,
+          'jurusan': resultData['jurusan'] ?? jurusan,
+          'angkatan': resultData['tahun_ajaran'] ?? angkatan,
         }
       };
     } catch (e) {

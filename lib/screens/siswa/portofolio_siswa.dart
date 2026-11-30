@@ -77,10 +77,12 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
         actions: [
           IconButton(
             onPressed: () {
+              final activeRole =
+                  (AuthService.currentRole ?? 'Siswa').toLowerCase();
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const NotifikasiScreen(role: 'siswa'),
+                  builder: (context) => NotifikasiScreen(role: activeRole),
                 ),
               );
             },
@@ -95,11 +97,9 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
                 ValueListenableBuilder<List<AppNotification>>(
                   valueListenable: dataStore.notifications,
                   builder: (context, notifs, _) {
-                    final unread = notifs
-                        .where((n) =>
-                            !n.isRead &&
-                            (n.roleTarget == 'all' || n.roleTarget == 'siswa'))
-                        .length;
+                    final activeRole =
+                        (AuthService.currentRole ?? 'Siswa').toLowerCase();
+                    final unread = dataStore.getUnreadCountForRole(activeRole);
                     if (unread == 0) return const SizedBox.shrink();
                     return Positioned(
                       right: -3,

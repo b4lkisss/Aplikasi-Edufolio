@@ -65,7 +65,8 @@ class _VerifikasiPortofolioGuruState extends State<VerifikasiPortofolioGuru> {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<List<PortofolioItem>>(
       valueListenable: dataStore.portofolioList,
-      builder: (context, allItems, _) {
+      builder: (context, rawItems, _) {
+        final allItems = dataStore.getPortofolioForActiveGuru(rawItems);
         final statusFilter = selectedTab == 0
             ? 'Menunggu'
             : selectedTab == 1

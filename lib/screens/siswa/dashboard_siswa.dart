@@ -138,12 +138,8 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
                         ValueListenableBuilder<List<AppNotification>>(
                           valueListenable: dataStore.notifications,
                           builder: (context, notifs, _) {
-                            final unread = notifs
-                                .where((n) =>
-                                    !n.isRead &&
-                                    (n.roleTarget == 'all' ||
-                                        n.roleTarget == 'siswa'))
-                                .length;
+                            final unread =
+                                dataStore.getUnreadCountForRole('siswa');
                             if (unread == 0) return const SizedBox.shrink();
                             return Positioned(
                               right: -4,

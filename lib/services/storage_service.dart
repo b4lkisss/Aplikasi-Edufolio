@@ -267,4 +267,53 @@ class StorageService {
       return null;
     }
   }
+
+  // 4. Simpan & Ambil Baseline ID Portofolio untuk Akun Guru Baru
+  // Agar guru baru mulai dengan notifikasi kosong dan hanya menerima portofolio setelah akunnya dibuat
+  static Future<void> saveGuruNotifBaseline(String nip, int maxPortofolioId) async {
+    try {
+      final cleanNip = nip.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
+      if (cleanNip.isEmpty) return;
+      final dummyJpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]);
+      await supabase.storage.from('foto-profil').uploadBinary(
+        'notif_meta/guru_${cleanNip}_min_$maxPortofolioId.jpg',
+        dummyJpeg,
+        fileOptions: const FileOptions(
+          contentType: 'image/jpeg',
+          upsert: true,
+        ),
+      );
+    } catch (_) {}
+  }
+
+  static Future<int?> getGuruNotifBaseline(String nip) async {
+    try {
+      final cleanNip = nip.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
+      if (cleanNip.isEmpty) return null;
+      final files = await supabase.storage.from('foto-profil').list(
+        path: 'notif_meta',
+      );
+      if (files.isEmpty) return null;
+
+      final prefix = 'guru_${cleanNip}_min_';
+      int? highestBaseline;
+      for (final f in files) {
+        if (f.name.startsWith(prefix)) {
+          final numPart = f.name
+              .substring(prefix.length)
+              .replaceAll('.jpg', '')
+              .trim();
+          final parsed = int.tryParse(numPart);
+          if (parsed != null) {
+            if (highestBaseline == null || parsed > highestBaseline) {
+              highestBaseline = parsed;
+            }
+          }
+        }
+      }
+      return highestBaseline;
+    } catch (_) {
+      return null;
+    }
+  }
 }

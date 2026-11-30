@@ -414,19 +414,29 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
 
             // DAFTAR ITEM KATEGORI
             Expanded(
-              child: pageData.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'Belum ada kategori',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: pageData.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
+              child: RefreshIndicator(
+                color: primaryColor,
+                onRefresh: _fetchKategori,
+                child: pageData.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: const [
+                          SizedBox(height: 180),
+                          Center(
+                            child: Text(
+                              'Belum ada kategori',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: pageData.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
                         final item = pageData[index];
                         final originalIndex = daftarKategori.indexOf(item);
 
@@ -531,6 +541,7 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
                         );
                       },
                     ),
+              ),
             ),
 
             const SizedBox(height: 10),

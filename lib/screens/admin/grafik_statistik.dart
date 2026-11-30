@@ -329,9 +329,13 @@ class _GrafikStatistikState extends State<GrafikStatistik> {
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      body: RefreshIndicator(
+        color: primaryBlue,
+        onRefresh: () => dataStore.fetchFromSupabase(),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // KARTU RINGKASAN AKTIVITAS PORTOFOLIO (BERSIH SESUAI PERMINTAAN USER)
@@ -508,6 +512,7 @@ class _GrafikStatistikState extends State<GrafikStatistik> {
 
             const SizedBox(height: 20),
           ],
+        ),
         ),
       ),
     );

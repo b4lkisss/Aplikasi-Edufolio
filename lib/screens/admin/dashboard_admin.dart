@@ -69,9 +69,18 @@ class _DashboardAdminState extends State<DashboardAdmin> {
       // DRAWER GAYA SIDEBAR SESUAI GAMBAR REFERENSI
       drawer: _buildCustomDrawer(context),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
+        child: RefreshIndicator(
+          color: primaryBlue,
+          onRefresh: () async {
+            await Future.wait([
+              dataStore.fetchFromSupabase(),
+              _fetchCounts(),
+            ]);
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // HEADER DASHBOARD DENGAN TOMBOL MENU HAMBURGER
@@ -172,12 +181,8 @@ class _DashboardAdminState extends State<DashboardAdmin> {
                         ValueListenableBuilder<List<AppNotification>>(
                           valueListenable: dataStore.notifications,
                           builder: (context, notifs, _) {
-                            final unread = notifs
-                                .where((n) =>
-                                    !n.isRead &&
-                                    (n.roleTarget == 'all' ||
-                                        n.roleTarget == 'admin'))
-                                .length;
+                            final unread =
+                                dataStore.getUnreadCountForRole('admin');
                             if (unread == 0) return const SizedBox.shrink();
                             return Positioned(
                               right: -4,
@@ -449,6 +454,7 @@ class _DashboardAdminState extends State<DashboardAdmin> {
               const SizedBox(height: 20),
             ],
           ),
+        ),
         ),
       ),
     );

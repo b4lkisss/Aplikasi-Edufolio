@@ -157,12 +157,8 @@ class _DashboardGuruState extends State<DashboardGuru> {
                         ValueListenableBuilder<List<AppNotification>>(
                           valueListenable: dataStore.notifications,
                           builder: (context, notifs, _) {
-                            final unread = notifs
-                                .where((n) =>
-                                    !n.isRead &&
-                                    (n.roleTarget == 'all' ||
-                                        n.roleTarget == 'guru'))
-                                .length;
+                            final unread =
+                                dataStore.getUnreadCountForRole('guru');
                             if (unread == 0) return const SizedBox.shrink();
                             return Positioned(
                               right: -4,
@@ -336,8 +332,11 @@ class _DashboardGuruState extends State<DashboardGuru> {
                     return MasterDataService.matchFilterPeriode(dt, selectedPeriod);
                   }).toList();
 
+                  final guruVisibleItems =
+                      dataStore.getPortofolioForActiveGuru(filteredItems);
+
                   final totalMenunggu =
-                      filteredItems.where((i) => i.status == 'Menunggu').length;
+                      guruVisibleItems.where((i) => i.status == 'Menunggu').length;
                   final totalPorto = filteredItems.length;
                   final totalPrestasi = filteredItems
                       .where((i) => i.kategori.toLowerCase().contains('prestasi') || i.kategori.toLowerCase().contains('lomba'))
@@ -473,7 +472,9 @@ class _DashboardGuruState extends State<DashboardGuru> {
                   ValueListenableBuilder<List<PortofolioItem>>(
                     valueListenable: dataStore.portofolioList,
                     builder: (context, items, _) {
-                      final pendingFiltered = items.where((i) {
+                      final guruItems =
+                          dataStore.getPortofolioForActiveGuru(items);
+                      final pendingFiltered = guruItems.where((i) {
                         if (i.status != 'Menunggu') return false;
                         final dt = MasterDataService.parseTanggalString(i.tanggalUnggah) ??
                             MasterDataService.parseTanggalString(i.tanggal);

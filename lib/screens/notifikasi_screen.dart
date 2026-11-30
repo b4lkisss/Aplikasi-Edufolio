@@ -79,10 +79,7 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
         child: ValueListenableBuilder<List<AppNotification>>(
           valueListenable: dataStore.notifications,
           builder: (context, notifs, _) {
-            final list = notifs.where((n) {
-              if (widget.role == 'all') return true;
-              return n.role == 'all' || n.role == widget.role;
-            }).toList();
+            final list = dataStore.getNotificationsForRole(widget.role);
 
             if (list.isEmpty) {
               return ListView(
@@ -143,7 +140,7 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
                 key: Key(item.id),
                 direction: DismissDirection.endToStart,
                 onDismissed: (_) {
-                  dataStore.deleteNotification(item.id);
+                  dataStore.deleteNotification(item.id, role: widget.role);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Notifikasi dihapus'),
@@ -163,18 +160,26 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () {
-                    setState(() {
-                      item.isRead = true;
-                    });
+                    dataStore.markNotificationAsRead(item.id, widget.role);
 
-                    // Cari portofolio yang cocok dengan notifikasi
+                    // Cari portofolio yang cocok dengan notifikasi (prioritaskan ID portofolio)
                     PortofolioItem? targetPortofolio;
                     final allPorto = dataStore.portofolioList.value;
-                    for (var p in allPorto) {
-                      if (item.message.toLowerCase().contains(p.judul.toLowerCase()) ||
-                          item.title.toLowerCase().contains(p.judul.toLowerCase())) {
-                        targetPortofolio = p;
-                        break;
+                    if (item.portofolioIdStr != null) {
+                      for (var p in allPorto) {
+                        if (p.id == item.portofolioIdStr) {
+                          targetPortofolio = p;
+                          break;
+                        }
+                      }
+                    }
+                    if (targetPortofolio == null) {
+                      for (var p in allPorto) {
+                        if (item.message.toLowerCase().contains(p.judul.toLowerCase()) ||
+                            item.title.toLowerCase().contains(p.judul.toLowerCase())) {
+                          targetPortofolio = p;
+                          break;
+                        }
                       }
                     }
                     targetPortofolio ??= allPorto.isNotEmpty ? allPorto.first : null;

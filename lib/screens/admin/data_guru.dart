@@ -100,31 +100,40 @@ class _DataGuruState extends State<DataGuru> {
     String? bidang;
     bool showPassword = false;
     bool showKonfirmasi = false;
+    String? formError;
+    bool isSubmitting = false;
+
+    final parentContext = context;
 
     showModalBottomSheet(
-      context: context,
+      context: parentContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Container(
-              width: double.infinity,
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
-              ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(20),
+          builder: (innerContext, setSheetState) {
+            final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+            final bottomSafe = MediaQuery.of(sheetContext).viewPadding.bottom;
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Container(
+                width: double.infinity,
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.9,
                 ),
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + bottomSafe),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                     // GARIS ATAS
                     Center(
                       child: Container(
@@ -283,118 +292,140 @@ class _DataGuruState extends State<DataGuru> {
 
                     const SizedBox(height: 10),
 
+                    if (formError != null) ...[
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Text(
+                          formError!,
+                          style: const TextStyle(
+                            color: Color(0xFFDC2626),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+
                     // TOMBOL SIMPAN DATA
                     SizedBox(
                       width: double.infinity,
-                      height: 44,
+                      height: 46,
                       child: ElevatedButton(
-                        onPressed: () async {
-                          if (namaController.text.trim().isEmpty ||
-                              emailController.text.trim().isEmpty ||
-                              nipController.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Nama, Email, dan NIP wajib diisi',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
+                        onPressed: isSubmitting
+                            ? null
+                            : () async {
+                                FocusScope.of(innerContext).unfocus();
 
-                          if (bidang == null || bidang!.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Silakan pilih Bidang Mengajar terlebih dahulu',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
+                                if (namaController.text.trim().isEmpty ||
+                                    emailController.text.trim().isEmpty ||
+                                    nipController.text.trim().isEmpty) {
+                                  setSheetState(() {
+                                    formError =
+                                        'Nama, Email, dan NIP wajib diisi!';
+                                  });
+                                  return;
+                                }
 
-                          if (passwordController.text.isEmpty ||
-                              konfirmasiPasswordController.text.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Password wajib diisi',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
+                                if (!emailController.text.trim().contains('@')) {
+                                  setSheetState(() {
+                                    formError = 'Format email tidak valid!';
+                                  });
+                                  return;
+                                }
 
-                          if (passwordController.text !=
-                              konfirmasiPasswordController.text) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Konfirmasi password tidak cocok',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
+                                if (bidang == null || bidang!.isEmpty) {
+                                  setSheetState(() {
+                                    formError =
+                                        'Silakan pilih Bidang Mengajar terlebih dahulu!';
+                                  });
+                                  return;
+                                }
 
-                          final nama = namaController.text.trim();
-                          final bidangVal = bidang!;
-                          final email = emailController.text.trim();
-                          final nip = nipController.text.trim();
-                          final pass = passwordController.text.trim();
+                                if (passwordController.text.trim().isEmpty ||
+                                    konfirmasiPasswordController.text
+                                        .trim()
+                                        .isEmpty) {
+                                  setSheetState(() {
+                                    formError =
+                                        'Password dan Konfirmasi Password wajib diisi!';
+                                  });
+                                  return;
+                                }
 
-                          // Validasi cepat: Cek apakah NIP sudah ada di memori lokal tabel saat ini
-                          final nipSudahAda = daftarGuru.any((g) => g['nip']?.toString().trim() == nip);
-                          if (nipSudahAda) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('NIP "$nip" sudah terdaftar pada akun guru lain!'),
-                                backgroundColor: Colors.red,
-                                duration: const Duration(seconds: 4),
-                              ),
-                            );
-                            return;
-                          }
+                                if (passwordController.text !=
+                                    konfirmasiPasswordController.text) {
+                                  setSheetState(() {
+                                    formError =
+                                        'Konfirmasi password tidak cocok!';
+                                  });
+                                  return;
+                                }
 
-                          Navigator.pop(sheetContext);
+                                final nama = namaController.text.trim();
+                                final bidangVal = bidang!;
+                                final email = emailController.text.trim();
+                                final nip = nipController.text.trim();
+                                final pass = passwordController.text.trim();
 
-                          // Tampilkan proses dan simpan ke Supabase
-                          final res = await MasterDataService.tambahGuru(
-                            nama: nama,
-                            nip: nip,
-                            email: email,
-                            password: pass,
-                            bidang: bidangVal,
-                          );
+                                final nipSudahAda = daftarGuru.any(
+                                  (g) => g['nip']?.toString().trim() == nip,
+                                );
+                                if (nipSudahAda) {
+                                  setSheetState(() {
+                                    formError =
+                                        'NIP "$nip" sudah terdaftar pada akun guru lain!';
+                                  });
+                                  return;
+                                }
 
-                          if (res['success'] == true) {
-                            // Muat ulang daftar guru dari Supabase agar data langsung sinkron
-                            await _fetchGuruFromSupabase();
+                                setSheetState(() {
+                                  isSubmitting = true;
+                                  formError = null;
+                                });
 
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Guru berhasil ditambahkan ke Supabase',
-                                  ),
-                                  backgroundColor: Colors.green,
-                                ),
-                              );
-                            }
-                          } else {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    res['message'] ?? 'Gagal menambahkan guru ke database',
-                                  ),
-                                  backgroundColor: Colors.red,
-                                  duration: const Duration(seconds: 4),
-                                ),
-                              );
-                            }
-                          }
-                        },
+                                final res = await MasterDataService.tambahGuru(
+                                  nama: nama,
+                                  nip: nip,
+                                  email: email,
+                                  password: pass,
+                                  bidang: bidangVal,
+                                );
+
+                                if (res['success'] == true) {
+                                  if (sheetContext.mounted) {
+                                    Navigator.pop(sheetContext);
+                                  }
+                                  await _fetchGuruFromSupabase();
+
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Guru berhasil ditambahkan ke Supabase',
+                                        ),
+                                        backgroundColor: Colors.green,
+                                      ),
+                                    );
+                                  }
+                                } else {
+                                  setSheetState(() {
+                                    isSubmitting = false;
+                                    formError = res['message']?.toString() ??
+                                        'Gagal menambahkan guru ke database';
+                                  });
+                                }
+                              },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
                           foregroundColor: Colors.white,
@@ -403,20 +434,30 @@ class _DataGuruState extends State<DataGuru> {
                             borderRadius: BorderRadius.circular(25),
                           ),
                         ),
-                        child: const Text(
-                          'Simpan Data',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: isSubmitting
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.2,
+                                ),
+                              )
+                            : const Text(
+                                'Simpan Data',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                   ],
                 ),
               ),
+            ),
             );
           },
         );
@@ -454,304 +495,368 @@ class _DataGuruState extends State<DataGuru> {
 
     bool showPassword = false;
     bool showKonfirmasi = false;
+    String? formError;
+    bool isSubmitting = false;
+
+    final parentContext = context;
 
     showModalBottomSheet(
-      context: context,
+      context: parentContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Container(
-              width: double.infinity,
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
-              ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(20),
+          builder: (innerContext, setSheetState) {
+            final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+            final bottomSafe = MediaQuery.of(sheetContext).viewPadding.bottom;
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Container(
+                width: double.infinity,
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.9,
                 ),
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // GARIS ATAS
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        margin: const EdgeInsets.only(bottom: 16),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(10),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + bottomSafe),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // GARIS ATAS
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade300,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                       ),
-                    ),
 
-                    // JUDUL: Edit Akun Guru
-                    Text(
-                      'Edit Akun Guru',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: primaryColor,
+                      // JUDUL: Edit Akun Guru
+                      Text(
+                        'Edit Akun Guru',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: primaryColor,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 18),
+                      const SizedBox(height: 18),
 
-                    // NAMA
-                    _buildSheetInput(
-                      'Nama',
-                      namaController,
-                      'Bambang Sugiono',
-                    ),
+                      // NAMA
+                      _buildSheetInput(
+                        'Nama',
+                        namaController,
+                        'Bambang Sugiono',
+                      ),
 
-                    // EMAIL
-                    _buildSheetInput(
-                      'Email',
-                      emailController,
-                      'muhammadbambang@gmail.com',
-                      keyboardType: TextInputType.emailAddress,
-                    ),
+                      // EMAIL
+                      _buildSheetInput(
+                        'Email',
+                        emailController,
+                        'muhammadbambang@gmail.com',
+                        keyboardType: TextInputType.emailAddress,
+                      ),
 
-                    // NIP
-                    _buildSheetInput(
-                      'Nip',
-                      nipController,
-                      '0091750552',
-                      keyboardType: TextInputType.number,
-                    ),
+                      // NIP
+                      _buildSheetInput(
+                        'Nip',
+                        nipController,
+                        '0091750552',
+                        keyboardType: TextInputType.number,
+                      ),
 
-                    // BIDANG MENGAJAR (DROPDOWN)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Bidang Mengajar',
-                            style: TextStyle(
-                              color: primaryColor,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            height: 44,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
+                      // BIDANG MENGAJAR (DROPDOWN)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Bidang Mengajar',
+                              style: TextStyle(
                                 color: primaryColor,
-                                width: 1,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
                               ),
                             ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: bidang,
-                                menuMaxHeight: 300,
-                                isExpanded: true,
-                                hint: Text(
-                                  'Pilih Bidang Mengajar',
+                            const SizedBox(height: 6),
+                            Container(
+                              height: 44,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: primaryColor,
+                                  width: 1,
+                                ),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: bidang,
+                                  menuMaxHeight: 300,
+                                  isExpanded: true,
+                                  hint: Text(
+                                    'Pilih Bidang Mengajar',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                  ),
+                                  icon: Icon(
+                                    Icons.keyboard_arrow_down,
+                                    color: primaryColor,
+                                    size: 20,
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.grey.shade500,
+                                    color: primaryColor,
                                   ),
+                                  items: opsiBidangEdit.map((item) {
+                                    return DropdownMenuItem(
+                                      value: item,
+                                      child: Text(item),
+                                    );
+                                  }).toList(),
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setSheetState(() {
+                                        bidang = value;
+                                      });
+                                    }
+                                  },
                                 ),
-                                icon: Icon(
-                                  Icons.keyboard_arrow_down,
-                                  color: primaryColor,
-                                  size: 20,
-                                ),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: primaryColor,
-                                ),
-                                items: opsiBidangEdit.map((item) {
-                                  return DropdownMenuItem(
-                                    value: item,
-                                    child: Text(item),
-                                  );
-                                }).toList(),
-                                onChanged: (value) {
-                                  if (value != null) {
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 4),
+
+                      // SECTION DATA AKUN
+                      Text(
+                        'Data Akun',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: primaryColor,
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // PASSWORD
+                      _buildSheetPasswordInput(
+                        'Password',
+                        passwordController,
+                        'Kosongkan jika tidak ingin diubah',
+                        showPassword,
+                        () {
+                          setSheetState(() {
+                            showPassword = !showPassword;
+                          });
+                        },
+                      ),
+
+                      // KONFIRMASI PASSWORD
+                      _buildSheetPasswordInput(
+                        'Konfirmasi Password',
+                        konfirmasiPasswordController,
+                        'Ulangi Password',
+                        showKonfirmasi,
+                        () {
+                          setSheetState(() {
+                            showKonfirmasi = !showKonfirmasi;
+                          });
+                        },
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      if (formError != null) ...[
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFFECACA)),
+                          ),
+                          child: Text(
+                            formError!,
+                            style: const TextStyle(
+                              color: Color(0xFFDC2626),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+
+                      // TOMBOL SIMPAN DATA
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: ElevatedButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () async {
+                                  FocusScope.of(innerContext).unfocus();
+
+                                  if (namaController.text.trim().isEmpty ||
+                                      emailController.text.trim().isEmpty ||
+                                      nipController.text.trim().isEmpty) {
                                     setSheetState(() {
-                                      bidang = value;
+                                      formError =
+                                          'Nama, Email, dan NIP wajib diisi!';
+                                    });
+                                    return;
+                                  }
+
+                                  if (!emailController.text
+                                      .trim()
+                                      .contains('@')) {
+                                    setSheetState(() {
+                                      formError = 'Format email tidak valid!';
+                                    });
+                                    return;
+                                  }
+
+                                  if (bidang == null || bidang!.isEmpty) {
+                                    setSheetState(() {
+                                      formError =
+                                          'Silakan pilih Bidang Mengajar terlebih dahulu!';
+                                    });
+                                    return;
+                                  }
+
+                                  if (passwordController.text.isNotEmpty &&
+                                      passwordController.text !=
+                                          konfirmasiPasswordController.text) {
+                                    setSheetState(() {
+                                      formError =
+                                          'Konfirmasi password tidak cocok!';
+                                    });
+                                    return;
+                                  }
+
+                                  final updatedNama =
+                                      namaController.text.trim();
+                                  final updatedEmail =
+                                      emailController.text.trim();
+                                  final updatedNip = nipController.text.trim();
+                                  final updatedBidang = bidang!;
+                                  final guruId = daftarGuru[index]['id'];
+
+                                  setSheetState(() {
+                                    isSubmitting = true;
+                                    formError = null;
+                                  });
+
+                                  bool success = true;
+                                  if (guruId != null || updatedNip.isNotEmpty) {
+                                    success =
+                                        await MasterDataService.updateGuru(
+                                      id: guruId ?? updatedNip,
+                                      nama: updatedNama,
+                                      nip: updatedNip,
+                                      email: updatedEmail,
+                                      bidang: updatedBidang,
+                                      password:
+                                          passwordController.text.isNotEmpty
+                                              ? passwordController.text.trim()
+                                              : null,
+                                    );
+                                  }
+
+                                  if (!success) {
+                                    setSheetState(() {
+                                      isSubmitting = false;
+                                      formError =
+                                          'Gagal memperbarui data guru ke database.';
+                                    });
+                                    return;
+                                  }
+
+                                  if (mounted) {
+                                    setState(() {
+                                      daftarGuru[index] = {
+                                        ...daftarGuru[index],
+                                        'nama': updatedNama,
+                                        'email': updatedEmail,
+                                        'nip': updatedNip,
+                                        'bidang': updatedBidang,
+                                      };
+                                      currentPage = 1;
                                     });
                                   }
+
+                                  if (sheetContext.mounted) {
+                                    Navigator.pop(sheetContext);
+                                  }
+
+                                  await _fetchGuruFromSupabase();
+
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Data guru berhasil diperbarui',
+                                        ),
+                                        backgroundColor: Colors.green,
+                                      ),
+                                    );
+                                  }
                                 },
-                              ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(25),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    // SECTION DATA AKUN
-                    Text(
-                      'Data Akun',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: primaryColor,
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // PASSWORD
-                    _buildSheetPasswordInput(
-                      'Password',
-                      passwordController,
-                      'Buat Pasword',
-                      showPassword,
-                      () {
-                        setSheetState(() {
-                          showPassword = !showPassword;
-                        });
-                      },
-                    ),
-
-                    // KONFIRMASI PASSWORD
-                    _buildSheetPasswordInput(
-                      'Konfirmasi Password',
-                      konfirmasiPasswordController,
-                      'Ulangi Password',
-                      showKonfirmasi,
-                      () {
-                        setSheetState(() {
-                          showKonfirmasi = !showKonfirmasi;
-                        });
-                      },
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // TOMBOL SIMPAN DATA
-                    SizedBox(
-                      width: double.infinity,
-                      height: 44,
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          if (namaController.text.trim().isEmpty ||
-                              emailController.text.trim().isEmpty ||
-                              nipController.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Nama, Email, dan NIP wajib diisi',
+                          child: isSubmitting
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Simpan Data',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          if (bidang == null || bidang!.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Silakan pilih Bidang Mengajar terlebih dahulu',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          if (passwordController.text.isNotEmpty &&
-                              passwordController.text !=
-                                  konfirmasiPasswordController.text) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Konfirmasi password tidak cocok',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          if (bidang == null || bidang!.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Silakan pilih Bidang Mengajar terlebih dahulu',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          final updatedNama = namaController.text.trim();
-                          final updatedEmail = emailController.text.trim();
-                          final updatedNip = nipController.text.trim();
-                          final updatedBidang = bidang!;
-                          final guruId = daftarGuru[index]['id'];
-
-                          setState(() {
-                            daftarGuru[index] = {
-                              ...daftarGuru[index],
-                              'nama': updatedNama,
-                              'email': updatedEmail,
-                              'nip': updatedNip,
-                              'bidang': updatedBidang,
-                            };
-                            currentPage = 1;
-                          });
-
-                          if (guruId != null || updatedNip.isNotEmpty) {
-                            MasterDataService.updateGuru(
-                              id: guruId ?? updatedNip,
-                              nama: updatedNama,
-                              nip: updatedNip,
-                              email: updatedEmail,
-                              bidang: updatedBidang,
-                              password: passwordController.text.isNotEmpty
-                                  ? passwordController.text.trim()
-                                  : null,
-                            ).then((_) => _fetchGuruFromSupabase());
-                          }
-
-                          Navigator.pop(sheetContext);
-
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Data guru berhasil diperbarui',
-                              ),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(25),
-                          ),
-                        ),
-                        child: const Text(
-                          'Simpan Data',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
                         ),
                       ),
-                    ),
 
-                    const SizedBox(height: 10),
-                  ],
+                      const SizedBox(height: 8),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -771,8 +876,9 @@ class _DataGuruState extends State<DataGuru> {
       isScrollControlled: false,
 
       builder: (sheetContext) {
+        final bottomSafe = MediaQuery.of(sheetContext).viewPadding.bottom;
         return Container(
-          margin: const EdgeInsets.fromLTRB(10, 0, 10, 15),
+          margin: EdgeInsets.fromLTRB(10, 0, 10, 15 + bottomSafe),
 
           decoration: BoxDecoration(
             color: Colors.white,
@@ -1657,33 +1763,44 @@ class _DataGuruState extends State<DataGuru> {
 
             // DAFTAR GURU (CARD STYLE SEPERTI DATA SISWA)
             Expanded(
-              child: pageData.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'Data guru tidak ditemukan',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      itemCount: pageData.length,
-                      separatorBuilder: (context, index) {
-                        return const SizedBox(height: 10);
-                      },
-                      itemBuilder: (context, index) {
-                        final guru = pageData[index];
-                        final originalIndex =
-                            daftarGuru.indexOf(guru);
+              child: RefreshIndicator(
+                color: primaryColor,
+                onRefresh: _fetchGuruFromSupabase,
+                child: pageData.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: const [
+                          SizedBox(height: 180),
+                          Center(
+                            child: Text(
+                              'Data guru tidak ditemukan',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        itemCount: pageData.length,
+                        separatorBuilder: (context, index) {
+                          return const SizedBox(height: 10);
+                        },
+                        itemBuilder: (context, index) {
+                          final guru = pageData[index];
+                          final originalIndex =
+                              daftarGuru.indexOf(guru);
 
-                        return _buildGuruItem(
-                          guru,
-                          originalIndex,
-                        );
-                      },
-                    ),
+                          return _buildGuruItem(
+                            guru,
+                            originalIndex,
+                          );
+                        },
+                      ),
+              ),
             ),
 
             const SizedBox(height: 12),

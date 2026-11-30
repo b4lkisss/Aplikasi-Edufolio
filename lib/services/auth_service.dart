@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../screens/siswa/portofolio_data.dart';
+import 'portofolio_service.dart';
 import 'storage_service.dart';
 
 class AuthService {
@@ -101,6 +102,20 @@ class AuthService {
       currentUser = responseData;
       currentRole = 'Siswa';
 
+      final store = PortofolioDataStore();
+      store.profile.value = SiswaProfile(
+        nama: nama,
+        nisn: nisn,
+        kelas: kelas,
+        jurusan: jurusan,
+        email: email,
+        noTelpon: noTelepon,
+        jenisKelamin: jenisKelamin,
+        avatarUrl: 'assets/images/default_avatar.png',
+        avatarBytes: null,
+      );
+      store.refreshNotifications();
+
       return {'success': true, 'data': responseData};
     } catch (e) {
       final errMsg = e.toString();
@@ -119,6 +134,19 @@ class AuthService {
         };
         currentUser = localUser;
         currentRole = 'Siswa';
+        final store = PortofolioDataStore();
+        store.profile.value = SiswaProfile(
+          nama: nama,
+          nisn: nisn,
+          kelas: kelas,
+          jurusan: jurusan,
+          email: email,
+          noTelpon: noTelepon,
+          jenisKelamin: jenisKelamin,
+          avatarUrl: 'assets/images/default_avatar.png',
+          avatarBytes: null,
+        );
+        store.refreshNotifications();
         return {'success': true, 'data': localUser};
       }
       return {'success': false, 'message': errMsg};
@@ -192,6 +220,7 @@ class AuthService {
           avatarUrl: avatarUrl,
           avatarBytes: null,
         );
+        store.refreshNotifications();
 
         return {
           'role': 'Siswa',
@@ -299,6 +328,30 @@ class AuthService {
           avatarUrl: guruAvatarUrl,
           avatarBytes: null,
         );
+
+        // Sinkronkan baseline notifikasi & pengajuan verifikasi untuk akun Guru baru
+        final guruNip = (response['nip']?.toString() ?? '').trim();
+        final guruIdStr = (response['id_guru']?.toString() ?? '').trim();
+        final isOriginalPrimaryGuru =
+            guruIdStr == '1' || guruNip == '12345678';
+        if (guruNip.isNotEmpty) {
+          if (!store.hasGuruBaseline(guruNip)) {
+            final savedBaseline =
+                await StorageService.getGuruNotifBaseline(guruNip);
+            if (savedBaseline != null && savedBaseline > 0) {
+              store.setGuruBaseline(guruNip, savedBaseline);
+            } else if (!isOriginalPrimaryGuru) {
+              // Akun guru baru (termasuk yang id_guru-nya null karena PK memakai NIP):
+              // set baseline ke ID portofolio tertinggi saat ini agar notifikasi & pengajuan verifikasi mulai dari kosong
+              int maxId = await PortofolioService.getMaxPortofolioId();
+              final storeMax = store.currentMaxPortofolioId;
+              if (storeMax > maxId) maxId = storeMax;
+              store.setGuruBaseline(guruNip, maxId);
+              await StorageService.saveGuruNotifBaseline(guruNip, maxId);
+            }
+          }
+        }
+        store.refreshNotifications();
 
         return {
           'role': 'Guru',
