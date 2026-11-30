@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'siswa/portofolio_data.dart';
 import '../services/auth_service.dart';
+import '../constants/app_constants.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -34,28 +35,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool isPasswordVisible = false;
   bool isConfirmPasswordVisible = false;
 
-  final List<String> opsiKelas = [
-    'X RPL A',
-    'X RPL B',
-    'XI RPL A',
-    'XI RPL B',
-    'XII RPL A',
-    'XII RPL B',
-    'X TKJ A',
-    'XI TKJ A',
-    'XII TKJ A',
-    'X DKV A',
-    'XI DKV A',
-    'XII DKV A',
-  ];
-
-  final List<String> opsiJurusan = [
-    'RPL',
-    'TKJ',
-    'DKV',
-    'AKL',
-    'MPLB',
-  ];
+  final List<String> opsiKelas = AppConstants.daftarKelas;
+  final List<String> opsiJurusan = AppConstants.daftarJurusan;
 
   final List<String> opsiJenisKelamin = [
     'Laki-laki',
@@ -557,6 +538,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: value,
+              menuMaxHeight: 300,
               hint: hint != null
                   ? Text(
                       hint,

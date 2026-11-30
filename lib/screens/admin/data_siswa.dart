@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'detail_siswa.dart';
+import '../../constants/app_constants.dart';
 import '../../services/master_data_service.dart';
 
 class DataSiswa extends StatefulWidget {
@@ -100,23 +101,8 @@ class _DataSiswaState extends State<DataSiswa> {
     final nisnController =
         TextEditingController(text: siswa?['nisn'] ?? '');
 
-    final List<String> opsiKelas = [
-      'X RPL A',
-      'X RPL B',
-      'XI RPL A',
-      'XI RPL B',
-      'XII RPL A',
-      'XII RPL B',
-      'X TKJ A',
-      'X TKJ B',
-      'XI TKJ A',
-      'XII TKJ A',
-      'X DKV A',
-      'XI DKV A',
-      'XII DKV A',
-    ];
-
-    final List<String> opsiJurusan = ['RPL', 'TKJ', 'DKV', 'AKL', 'MPLB'];
+    final List<String> opsiKelas = List.from(AppConstants.daftarKelas);
+    final List<String> opsiJurusan = List.from(AppConstants.daftarJurusan);
     final List<String> opsiAngkatan = ['2024', '2025', '2026'];
 
     final String? rawKelas = siswa?['kelas']?.toString().trim();
@@ -677,14 +663,7 @@ class _DataSiswaState extends State<DataSiswa> {
                       selectedKelas,
                       [
                         'Kelas',
-                        'X RPL A',
-                        'X RPL B',
-                        'XI RPL A',
-                        'XI RPL B',
-                        'XII RPL B',
-                        'X TKJ B',
-                        'XI TKJ A',
-                        'XII TKJ A',
+                        ...AppConstants.daftarKelas,
                       ],
                       (value) {
                         setState(() {
@@ -700,8 +679,7 @@ class _DataSiswaState extends State<DataSiswa> {
                       selectedJurusan,
                       [
                         'Jurusan',
-                        'RPL',
-                        'TKJ',
+                        ...AppConstants.daftarJurusan,
                       ],
                       (value) {
                         setState(() {
@@ -1143,6 +1121,7 @@ class _DataSiswaState extends State<DataSiswa> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: value,
+                menuMaxHeight: 300,
                 hint: Text(
                   hint ?? 'Pilih $label',
                   style: const TextStyle(
@@ -1203,6 +1182,7 @@ class _DataSiswaState extends State<DataSiswa> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
+          menuMaxHeight: 300,
           isDense: true,
           isExpanded: true,
           icon: const Icon(
@@ -1320,6 +1300,7 @@ class _DataSiswaState extends State<DataSiswa> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: value,
+                menuMaxHeight: 300,
                 isExpanded: true,
 
                 items: items.map((item) {

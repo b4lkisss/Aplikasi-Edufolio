@@ -23,7 +23,7 @@ class AuthService {
     String tahunAjaran = '2024/2025',
   }) async {
     try {
-      // Cek apakah email atau NISN sudah terdaftar
+      //mengecek apakah email atau NISN sudah terdaftar
       final existing = await supabase
           .from('siswa')
           .select('id_siswa, email, nisn')

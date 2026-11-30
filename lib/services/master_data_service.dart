@@ -357,7 +357,7 @@ class MasterDataService {
 
   /// Memfilter daftar record berdasarkan periode tanggal upload/created_at
   static bool matchFilterPeriode(DateTime? date, String period) {
-    if (period == 'All') return true;
+    if (period == 'All' || period == 'Semua') return true;
     if (date == null) return false;
 
     final now = DateTime.now();
@@ -366,30 +366,38 @@ class MasterDataService {
 
     switch (period) {
       case 'Today':
+      case 'Hari Ini':
         return targetDate.isAtSameMomentAs(today);
       case 'Yesterday':
+      case 'Kemarin':
         final yesterday = today.subtract(const Duration(days: 1));
         return targetDate.isAtSameMomentAs(yesterday);
       case 'This Week':
+      case 'Minggu Ini':
         // Awal minggu (Senin)
         final weekday = now.weekday; // 1 = Monday
         final startOfWeek = today.subtract(Duration(days: weekday - 1));
         final endOfWeek = startOfWeek.add(const Duration(days: 7));
         return !targetDate.isBefore(startOfWeek) && targetDate.isBefore(endOfWeek);
       case 'Last Week':
+      case 'Minggu Lalu':
         final weekday = now.weekday;
         final startOfLastWeek = today.subtract(Duration(days: weekday + 6));
         final endOfLastWeek = startOfLastWeek.add(const Duration(days: 7));
         return !targetDate.isBefore(startOfLastWeek) && targetDate.isBefore(endOfLastWeek);
       case 'This Month':
+      case 'Bulan Ini':
         return date.year == now.year && date.month == now.month;
       case 'Last Month':
+      case 'Bulan Lalu':
         final prevMonth = now.month == 1 ? 12 : now.month - 1;
         final prevYear = now.month == 1 ? now.year - 1 : now.year;
         return date.year == prevYear && date.month == prevMonth;
       case 'This Year':
+      case 'Tahun Ini':
         return date.year == now.year;
       case 'Last Year':
+      case 'Tahun Lalu':
         return date.year == now.year - 1;
       default:
         return true;

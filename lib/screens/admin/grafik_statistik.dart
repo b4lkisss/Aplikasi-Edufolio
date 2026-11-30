@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../constants/app_constants.dart';
 import '../../services/master_data_service.dart';
 import '../siswa/portofolio_data.dart';
 
@@ -32,19 +33,9 @@ class _GrafikStatistikState extends State<GrafikStatistik> {
   static const Color primaryBlue = Color(0xFF254BD1);
 
   // Filter waktu disamakan persis dengan di Dashboard Admin
-  final List<String> periodOptions = [
-    'All',
-    'Today',
-    'Yesterday',
-    'This Week',
-    'Last Week',
-    'This Month',
-    'Last Month',
-    'This Year',
-    'Last Year',
-  ];
+  final List<String> periodOptions = AppConstants.periodOptions;
 
-  String selectedPeriod = 'This Month';
+  String selectedPeriod = 'Bulan Ini';
   // Tooltip secara default TIDAK MUNCUL (null). Hanya muncul ketika disentuh/di-tap/di-hover.
   int? selectedMonthIndex;
   int? selectedCategoryIndex;
@@ -168,13 +159,13 @@ class _GrafikStatistikState extends State<GrafikStatistik> {
     List<String> labels = [];
     List<double> values = [];
 
-    if (period == 'Today' || period == 'Yesterday') {
+    if (period == 'Today' || period == 'Yesterday' || period == 'Hari Ini' || period == 'Kemarin') {
       labels = ['06:00', '09:00', '12:00', '15:00', '18:00', '21:00'];
       values = List.filled(labels.length, 0.0);
       if (total > 0) {
         values[2] = total.toDouble(); // Tempatkan pada jam tengah
       }
-    } else if (period == 'This Week' || period == 'Last Week') {
+    } else if (period == 'This Week' || period == 'Last Week' || period == 'Minggu Ini' || period == 'Minggu Lalu') {
       labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
       values = List.filled(labels.length, 0.0);
       for (var item in filtered) {
@@ -309,6 +300,7 @@ class _GrafikStatistikState extends State<GrafikStatistik> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: selectedPeriod,
+                menuMaxHeight: 300,
                 icon: const Icon(
                   Icons.keyboard_arrow_down_rounded,
                   size: 16,

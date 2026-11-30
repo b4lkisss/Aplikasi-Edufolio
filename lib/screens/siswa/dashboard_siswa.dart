@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../constants/app_constants.dart';
 import '../../services/master_data_service.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/logout_dialog.dart';
@@ -22,7 +23,7 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
   static const Color bannerBg = Color(0xFF5E9BB9);
   static const Color statCardBg = Color(0xFFF1F5F9);
 
-  String selectedPeriod = 'This Month';
+  String selectedPeriod = 'Bulan Ini';
   final dataStore = PortofolioDataStore();
 
   @override
@@ -69,7 +70,7 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
                     ),
                   ),
                   const Text(
-                    'Dashboard',
+                    'Beranda',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -88,6 +89,7 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: selectedPeriod,
+                        menuMaxHeight: 300,
                         icon: const Icon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 18,
@@ -98,17 +100,7 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
-                        items: [
-                          'All',
-                          'Today',
-                          'Yesterday',
-                          'This Week',
-                          'Last Week',
-                          'This Month',
-                          'Last Month',
-                          'This Year',
-                          'Last Year',
-                        ].map((p) {
+                        items: AppConstants.periodOptions.map((p) {
                           return DropdownMenuItem(value: p, child: Text(p));
                         }).toList(),
                         onChanged: (value) {
@@ -768,7 +760,7 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
             // LIST MENU
             _drawerItem(
               icon: Icons.dashboard_rounded,
-              title: 'Dashboard',
+              title: 'Beranda',
               isSelected: true,
               onTap: () => Navigator.pop(context),
             ),

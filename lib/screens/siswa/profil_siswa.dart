@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../../constants/app_constants.dart';
 import '../../services/auth_service.dart';
 import '../../services/image_picker_service.dart';
 import '../../services/storage_service.dart';
@@ -31,28 +32,8 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
 
   Uint8List? selectedImageBytes;
 
-  final List<String> opsiKelas = [
-    'X RPL A',
-    'X RPL B',
-    'XI RPL A',
-    'XI RPL B',
-    'XII RPL A',
-    'XII RPL B',
-    'X TKJ A',
-    'XI TKJ A',
-    'XII TKJ A',
-    'X DKV A',
-    'XI DKV A',
-    'XII DKV A',
-  ];
-
-  final List<String> opsiJurusan = [
-    'RPL',
-    'TKJ',
-    'DKV',
-    'AKL',
-    'MPLB',
-  ];
+  final List<String> opsiKelas = AppConstants.daftarKelas;
+  final List<String> opsiJurusan = AppConstants.daftarJurusan;
 
   final List<String> opsiJenisKelamin = [
     'Laki-laki',
@@ -512,6 +493,7 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
+          menuMaxHeight: 300,
           hint: Text(
             hint,
             style: const TextStyle(

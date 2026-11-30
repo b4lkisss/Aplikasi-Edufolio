@@ -239,6 +239,7 @@ class _VerifikasiPortofolioGuruState extends State<VerifikasiPortofolioGuru> {
                               child: DropdownButtonHideUnderline(
                                 child: DropdownButton<String>(
                                   value: selectedKategori,
+                                  menuMaxHeight: 300,
                                   isExpanded: true,
                                   icon: const Icon(Icons.keyboard_arrow_down_rounded, color: primaryBlue),
                                   style: const TextStyle(

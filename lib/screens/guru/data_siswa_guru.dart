@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../admin/detail_siswa.dart';
+import '../../constants/app_constants.dart';
 import '../../services/master_data_service.dart';
 
 class DataSiswaGuru extends StatefulWidget {
@@ -59,6 +60,7 @@ class _DataSiswaGuruState extends State<DataSiswaGuru> {
 
       final matchKelas = selectedKelas == 'Kelas' ||
           selectedKelas == 'Semua Kelas' ||
+          siswa['kelas'].toString() == selectedKelas ||
           siswa['kelas'].toString().contains(selectedKelas.replaceAll('Kelas ', ''));
 
       final matchJurusan = selectedJurusan == 'Jurusan' ||
@@ -147,11 +149,9 @@ class _DataSiswaGuruState extends State<DataSiswaGuru> {
                       Expanded(
                         child: _buildDropdownFilter(
                           value: selectedKelas,
-                          items: const [
+                          items: [
                             'Kelas',
-                            'Kelas X',
-                            'Kelas XI',
-                            'Kelas XII',
+                            ...AppConstants.daftarKelas,
                           ],
                           onChanged: (val) {
                             if (val != null) {
@@ -167,11 +167,9 @@ class _DataSiswaGuruState extends State<DataSiswaGuru> {
                       Expanded(
                         child: _buildDropdownFilter(
                           value: selectedJurusan,
-                          items: const [
+                          items: [
                             'Jurusan',
-                            'RPL',
-                            'TKJ',
-                            'DKV',
+                            ...AppConstants.daftarJurusan,
                           ],
                           onChanged: (val) {
                             if (val != null) {
@@ -249,6 +247,7 @@ class _DataSiswaGuruState extends State<DataSiswaGuru> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
+          menuMaxHeight: 300,
           isExpanded: true,
           icon: const Icon(
             Icons.keyboard_arrow_down_rounded,

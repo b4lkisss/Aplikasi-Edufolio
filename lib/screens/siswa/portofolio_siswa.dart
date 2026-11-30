@@ -277,6 +277,7 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             value: selectedKategori,
+                            menuMaxHeight: 300,
                             isExpanded: true,
                             icon: const Icon(
                               Icons.keyboard_arrow_down_rounded,

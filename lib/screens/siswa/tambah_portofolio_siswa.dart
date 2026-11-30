@@ -629,6 +629,7 @@ class _TambahPortofolioSiswaState extends State<TambahPortofolioSiswa> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
+          menuMaxHeight: 300,
           isExpanded: true,
           hint: Text(
             hintText,

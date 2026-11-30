@@ -569,6 +569,7 @@ class _ProfilAdminState extends State<ProfilAdmin> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: selectedJenisKelamin,
+                menuMaxHeight: 300,
                 hint: const Text(
                   'Pilih Jenis Kelamin',
                   style: TextStyle(

@@ -14,7 +14,7 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
   final Color cardBgColor = const Color(0xFFD5D8DC);
 
   int currentPage = 1;
-  final int itemsPerPage = 5;
+  final int itemsPerPage = 8;
   bool isLoading = false;
 
   List<Map<String, dynamic>> daftarKategori = [];
@@ -577,77 +577,78 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
 
             const SizedBox(height: 16),
 
-            // PAGINATION
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    onPressed: safePage > 1
-                        ? () {
-                            setState(() {
-                              currentPage--;
-                            });
-                          }
-                        : null,
-                    icon: Icon(
-                      Icons.chevron_left,
-                      color: primaryColor,
+            // PAGINATION (Hanya tampil jika ada lebih dari 1 halaman)
+            if (totalPages > 1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      onPressed: safePage > 1
+                          ? () {
+                              setState(() {
+                                currentPage--;
+                              });
+                            }
+                          : null,
+                      icon: Icon(
+                        Icons.chevron_left,
+                        color: primaryColor,
+                      ),
+                      iconSize: 19,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28),
                     ),
-                    iconSize: 19,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 28),
-                  ),
-                  ...List.generate(totalPages > 0 ? totalPages : 1, (index) {
-                    final page = index + 1;
-                    final selected = safePage == page;
+                    ...List.generate(totalPages, (index) {
+                      final page = index + 1;
+                      final selected = safePage == page;
 
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          currentPage = page;
-                        });
-                      },
-                      child: Container(
-                        width: 25,
-                        height: 25,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: selected ? primaryColor : fieldColor,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          '$page',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: selected ? Colors.white : Colors.black,
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            currentPage = page;
+                          });
+                        },
+                        child: Container(
+                          width: 25,
+                          height: 25,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: selected ? primaryColor : fieldColor,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            '$page',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: selected ? Colors.white : Colors.black,
+                            ),
                           ),
                         ),
+                      );
+                    }),
+                    IconButton(
+                      onPressed: safePage < totalPages
+                          ? () {
+                              setState(() {
+                                currentPage++;
+                              });
+                            }
+                          : null,
+                      icon: Icon(
+                        Icons.chevron_right,
+                        color: primaryColor,
                       ),
-                    );
-                  }),
-                  IconButton(
-                    onPressed: safePage < totalPages
-                        ? () {
-                            setState(() {
-                              currentPage++;
-                            });
-                          }
-                        : null,
-                    icon: Icon(
-                      Icons.chevron_right,
-                      color: primaryColor,
+                      iconSize: 19,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28),
                     ),
-                    iconSize: 19,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 28),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

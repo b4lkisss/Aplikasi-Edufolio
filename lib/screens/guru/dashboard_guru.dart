@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../constants/app_constants.dart';
 import '../../services/master_data_service.dart';
 import '../../widgets/logout_dialog.dart';
 import 'profil_guru.dart';
@@ -25,7 +26,7 @@ class _DashboardGuruState extends State<DashboardGuru> {
   final PortofolioDataStore dataStore = PortofolioDataStore();
 
   int selectedMenu = 0;
-  String selectedPeriod = 'This Month';
+  String selectedPeriod = 'Bulan Ini';
   int totalSiswaCount = 0;
 
   @override
@@ -44,7 +45,7 @@ class _DashboardGuruState extends State<DashboardGuru> {
   }
 
   final List<Map<String, dynamic>> menuItems = [
-    {'icon': Icons.grid_view_rounded, 'title': 'Dashboard'},
+    {'icon': Icons.grid_view_rounded, 'title': 'Beranda'},
     {'icon': Icons.group_rounded, 'title': 'Data Siswa'},
     {'icon': Icons.folder_rounded, 'title': 'Portofolio'},
     {'icon': Icons.assignment_turned_in_rounded, 'title': 'Verifikasi Portofolio'},
@@ -108,6 +109,7 @@ class _DashboardGuruState extends State<DashboardGuru> {
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: selectedPeriod,
+                        menuMaxHeight: 300,
                         icon: const Icon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 18,
@@ -118,17 +120,7 @@ class _DashboardGuruState extends State<DashboardGuru> {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
-                        items: [
-                          'All',
-                          'Today',
-                          'Yesterday',
-                          'This Week',
-                          'Last Week',
-                          'This Month',
-                          'Last Month',
-                          'This Year',
-                          'Last Year',
-                        ].map((p) {
+                        items: AppConstants.periodOptions.map((p) {
                           return DropdownMenuItem(value: p, child: Text(p));
                         }).toList(),
                         onChanged: (value) {

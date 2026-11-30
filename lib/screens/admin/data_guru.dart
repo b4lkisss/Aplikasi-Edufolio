@@ -203,6 +203,7 @@ class _DataGuruState extends State<DataGuru> {
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
                                 value: bidang,
+                                menuMaxHeight: 300,
                                 isExpanded: true,
                                 hint: Text(
                                   'Pilih Bidang Mengajar',
@@ -538,6 +539,7 @@ class _DataGuruState extends State<DataGuru> {
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
                                 value: bidang,
+                                menuMaxHeight: 300,
                                 isExpanded: true,
                                 hint: Text(
                                   'Pilih Bidang Mengajar',
@@ -1550,6 +1552,7 @@ class _DataGuruState extends State<DataGuru> {
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: selectedBidang,
+                          menuMaxHeight: 300,
                           isExpanded: true,
                           icon: const Icon(
                             Icons.keyboard_arrow_down,

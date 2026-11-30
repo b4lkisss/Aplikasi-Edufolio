@@ -431,6 +431,7 @@ class _ProfilGuruState extends State<ProfilGuru> {
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: selectedGender,
+                  menuMaxHeight: 300,
                   hint: const Text(
                     'Pilih Jenis Kelamin',
                     style: TextStyle(

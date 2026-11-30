@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../constants/app_constants.dart';
 import '../../services/master_data_service.dart';
 import '../../services/portofolio_service.dart';
 import '../../widgets/logout_dialog.dart';
@@ -26,7 +27,7 @@ class _DashboardAdminState extends State<DashboardAdmin> {
   final PortofolioDataStore dataStore = PortofolioDataStore();
 
   int selectedMenu = 0;
-  String selectedPeriod = 'This Month';
+  String selectedPeriod = 'Bulan Ini';
 
   int totalSiswaCount = 0;
   int totalGuruCount = 0;
@@ -53,12 +54,12 @@ class _DashboardAdminState extends State<DashboardAdmin> {
 
   // MENU SIDEBAR (VERIFIKASI & AKTIVITAS TERBARU DIHAPUS)
   final List<Map<String, dynamic>> menuItems = [
-    {'icon': Icons.home_rounded, 'title': 'Home'},
+    {'icon': Icons.home_rounded, 'title': 'Beranda'},
     {'icon': Icons.school_rounded, 'title': 'Data Guru'},
     {'icon': Icons.people_alt_rounded, 'title': 'Data Siswa'},
     {'icon': Icons.assignment_outlined, 'title': 'Kategori'},
     {'icon': Icons.bar_chart_rounded, 'title': 'Grafik'},
-    {'icon': Icons.person_rounded, 'title': 'My Profile'},
+    {'icon': Icons.person_rounded, 'title': 'Profil Admin'},
   ];
 
   @override
@@ -104,7 +105,7 @@ class _DashboardAdminState extends State<DashboardAdmin> {
 
                   const Expanded(
                     child: Text(
-                      'Dashboard',
+                      'Beranda',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -123,6 +124,7 @@ class _DashboardAdminState extends State<DashboardAdmin> {
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: selectedPeriod,
+                        menuMaxHeight: 300,
                         icon: const Icon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 18,
@@ -133,17 +135,7 @@ class _DashboardAdminState extends State<DashboardAdmin> {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
-                        items: [
-                          'All',
-                          'Today',
-                          'Yesterday',
-                          'This Week',
-                          'Last Week',
-                          'This Month',
-                          'Last Month',
-                          'This Year',
-                          'Last Year',
-                        ].map((p) {
+                        items: AppConstants.periodOptions.map((p) {
                           return DropdownMenuItem(value: p, child: Text(p));
                         }).toList(),
                         onChanged: (value) {
@@ -629,7 +621,9 @@ class _DashboardAdminState extends State<DashboardAdmin> {
                             builder: (context) => const GrafikStatistik(),
                           ),
                         );
-                      } else if (item['title'] == 'My Profile') {
+                      } else if (item['title'] == 'Profil Admin' ||
+                          item['title'] == 'My Profile' ||
+                          item['title'] == 'Profile') {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
