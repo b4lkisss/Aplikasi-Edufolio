@@ -29,11 +29,17 @@ class _DataSiswaGuruState extends State<DataSiswaGuru> {
   @override
   void initState() {
     super.initState();
+    if (MasterDataService.cachedSiswa.isNotEmpty) {
+      daftarSiswa = List.from(MasterDataService.cachedSiswa);
+      isLoading = false;
+    }
     _fetchSiswaFromSupabase();
   }
 
   Future<void> _fetchSiswaFromSupabase() async {
-    setState(() => isLoading = true);
+    if (daftarSiswa.isEmpty) {
+      setState(() => isLoading = true);
+    }
     final data = await MasterDataService.getDaftarSiswa();
     if (mounted) {
       setState(() {
@@ -50,7 +56,7 @@ class _DataSiswaGuruState extends State<DataSiswaGuru> {
   }
 
   List<Map<String, dynamic>> get _filteredSiswa {
-    return daftarSiswa.where((siswa) {
+    final result = daftarSiswa.where((siswa) {
       final query = searchController.text.toLowerCase();
       final matchNama =
           (siswa['nama'] as String).toLowerCase().contains(query);
@@ -73,6 +79,15 @@ class _DataSiswaGuruState extends State<DataSiswaGuru> {
 
       return matchSearch && matchKelas && matchJurusan && matchAngkatan;
     }).toList();
+
+    result.sort(
+      (a, b) => (a['nama'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase()
+          .compareTo((b['nama'] ?? '').toString().trim().toLowerCase()),
+    );
+    return result;
   }
 
   @override
@@ -207,7 +222,12 @@ class _DataSiswaGuruState extends State<DataSiswaGuru> {
                   const SizedBox(height: 16),
 
                   // DAFTAR KARTU SISWA
-                  if (displayedSiswa.isEmpty)
+                  if (isLoading && daftarSiswa.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 60),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (displayedSiswa.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 40),
                       child: Center(

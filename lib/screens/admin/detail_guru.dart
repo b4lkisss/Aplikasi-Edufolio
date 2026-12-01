@@ -13,12 +13,14 @@ class DetailGuru extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nama = guru['nama'] ?? '';
-    final nip = guru['nip'] ?? '1245543';
-    final bidang = guru['bidang'] ?? '';
-    final email = guru['email'] ?? '';
-    final telepon = guru['telepon'] ?? '08819429283';
-    final gender = guru['gender'] ?? 'Perempuan';
+    final nama = (guru['nama'] ?? '').toString();
+    final nip = (guru['nip'] ?? '-').toString();
+    final bidang = (guru['bidang'] ?? '').toString();
+    final email = (guru['email'] ?? '').toString();
+    final rawTelepon = (guru['telepon'] ?? guru['no_telepon'] ?? '').toString().trim();
+    final telepon = rawTelepon.isNotEmpty ? rawTelepon : '-';
+    final rawGender = (guru['gender'] ?? guru['jenis_kelamin'] ?? '').toString().trim();
+    final gender = rawGender.isNotEmpty ? rawGender : '-';
     final aktif = guru['aktif'] ?? true;
 
     return Scaffold(

@@ -14,7 +14,7 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
   final Color cardBgColor = const Color(0xFFD5D8DC);
 
   int currentPage = 1;
-  final int itemsPerPage = 5;
+  int _lastItemsPerPage = 8;
   bool isLoading = false;
 
   List<Map<String, dynamic>> daftarKategori = [];
@@ -22,11 +22,26 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
   @override
   void initState() {
     super.initState();
+    if (MasterDataService.cachedKategori.isNotEmpty) {
+      daftarKategori = MasterDataService.cachedKategori.map((item) {
+        return {
+          'id': item['id'],
+          'nama': item['nama'],
+          'jumlah': item['jumlah'] ?? '0 data',
+          'icon': _getIconForKategori(item['nama'] ?? ''),
+        };
+      }).toList();
+      isLoading = false;
+    } else {
+      isLoading = true;
+    }
     _fetchKategori();
   }
 
   Future<void> _fetchKategori() async {
-    setState(() => isLoading = true);
+    if (daftarKategori.isEmpty) {
+      setState(() => isLoading = true);
+    }
     final data = await MasterDataService.getDaftarKategori();
     if (!mounted) return;
     setState(() {
@@ -308,7 +323,7 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
                               setState(() {
                                 daftarKategori.removeAt(index);
                                 final totalPages =
-                                    (daftarKategori.length / itemsPerPage).ceil();
+                                    (daftarKategori.length / _lastItemsPerPage).ceil();
                                 if (currentPage > totalPages && totalPages > 0) {
                                   currentPage = totalPages;
                                 }
@@ -353,18 +368,47 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
 
   @override
   Widget build(BuildContext context) {
-    final totalPages = (daftarKategori.length / itemsPerPage).ceil();
-    final safePage = totalPages == 0 ? 1 : currentPage.clamp(1, totalPages);
-    final startIndex = (safePage - 1) * itemsPerPage;
-    final endIndex = (startIndex + itemsPerPage).clamp(0, daftarKategori.length);
-    final pageData = daftarKategori.sublist(startIndex, endIndex);
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Hitung kapasitas item per halaman secara dinamis sesuai ruang vertikal layar
+            // Tinggi 1 kartu (~68px) + jarak antar kartu (10px) = 78px
+            const double itemSlotHeight = 78.0;
+            const double fixedHeightWithoutPagination = 165.0;
+            const double fixedHeightWithPagination = 225.0;
+
+            final double availNoPag =
+                (constraints.maxHeight - fixedHeightWithoutPagination)
+                    .clamp(0.0, double.infinity);
+            final int capNoPag =
+                ((availNoPag + 10.0) / itemSlotHeight).floor().clamp(1, 100);
+
+            int dynamicItemsPerPage;
+            if (daftarKategori.length <= capNoPag) {
+              dynamicItemsPerPage = capNoPag;
+            } else {
+              final double availWithPag =
+                  (constraints.maxHeight - fixedHeightWithPagination)
+                      .clamp(0.0, double.infinity);
+              dynamicItemsPerPage =
+                  ((availWithPag + 10.0) / itemSlotHeight).floor().clamp(1, 100);
+            }
+            _lastItemsPerPage = dynamicItemsPerPage;
+
+            final totalPages =
+                (daftarKategori.length / dynamicItemsPerPage).ceil();
+            final safePage =
+                totalPages == 0 ? 1 : currentPage.clamp(1, totalPages);
+            final startIndex = (safePage - 1) * dynamicItemsPerPage;
+            final endIndex = (startIndex + dynamicItemsPerPage)
+                .clamp(0, daftarKategori.length);
+            final pageData = daftarKategori.sublist(startIndex, endIndex);
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
             // HEADER ATAS
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -417,20 +461,22 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
               child: RefreshIndicator(
                 color: primaryColor,
                 onRefresh: _fetchKategori,
-                child: pageData.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
-                          SizedBox(height: 180),
-                          Center(
-                            child: Text(
-                              'Belum ada kategori',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
+                child: (isLoading && daftarKategori.isEmpty)
+                    ? const Center(child: CircularProgressIndicator())
+                    : pageData.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: const [
+                              SizedBox(height: 180),
+                              Center(
+                                child: Text(
+                                  'Belum ada kategori',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         itemCount: pageData.length,
@@ -652,7 +698,9 @@ class _KategoriPortofolioState extends State<KategoriPortofolio> {
                   ],
                 ),
               ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );

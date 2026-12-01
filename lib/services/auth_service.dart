@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../screens/siswa/portofolio_data.dart';
+import 'master_data_service.dart';
 import 'portofolio_service.dart';
 import 'storage_service.dart';
 
@@ -29,7 +30,7 @@ class AuthService {
       final cleanNisn = nisn.trim();
       final existing = await supabase
           .from('siswa')
-          .select('nisn, email, id_siswa')
+          .select('nisn, email')
           .or('email.eq.$cleanEmail,nisn.eq.$cleanNisn')
           .maybeSingle();
 
@@ -50,18 +51,18 @@ class AuthService {
 
       // Siapkan data insert
       final insertData = <String, dynamic>{
-        'nama_siswa': nama,
-        'nisn': nisn,
-        'email': email,
+        'nama_siswa': nama.trim(),
+        'nisn': cleanNisn,
+        'email': cleanEmail,
         'password': password,
-        'no_telepon': noTelepon,
-        'jenis_kelamin': jenisKelamin,
+        if (noTelepon.trim().isNotEmpty) 'no_telepon': noTelepon.trim(),
+        if (jenisKelamin.trim().isNotEmpty) 'jenis_kelamin': jenisKelamin.trim(),
         'kelas': kelas,
         'jurusan': jurusan,
         'tahun_ajaran': tahunAjaran,
       };
-      if (username.isNotEmpty) {
-        insertData['username'] = username;
+      if (username.trim().isNotEmpty) {
+        insertData['username'] = username.trim();
       }
 
       // Insert ke tabel siswa
@@ -75,29 +76,47 @@ class AuthService {
         responseData = res ?? Map<String, dynamic>.from(insertData);
       } catch (insertError) {
         final err = insertError.toString();
-        // Jika kolom 'username' belum dibuat di Supabase, insert tanpa field username
-        if (err.contains('username') || err.contains('PGRST204')) {
-          insertData.remove('username');
-          try {
-            final retryRes = await supabase
-                .from('siswa')
-                .insert(insertData)
-                .select()
-                .maybeSingle();
-            responseData = retryRes ?? Map<String, dynamic>.from(insertData);
-          } catch (_) {
-            responseData = Map<String, dynamic>.from(insertData);
+        if (err.contains('23505') || err.contains('unique') || err.contains('duplicate key')) {
+          if (err.contains('nisn')) {
+            return {
+              'success': false,
+              'message': 'NISN "$cleanNisn" sudah terdaftar! Gunakan NISN lain atau masuk ke akun Anda.',
+            };
           }
-        } else if (err.contains('42501') || err.contains('row-level security')) {
-          try {
-            await supabase.from('siswa').insert(insertData);
-          } catch (_) {}
-          responseData = Map<String, dynamic>.from(insertData);
+          return {
+            'success': false,
+            'message': 'NISN atau Email sudah terdaftar!',
+          };
+        }
+        if (err.contains('23502') && err.contains('id_siswa')) {
+          final lastRow = await supabase
+              .from('siswa')
+              .select('id_siswa')
+              .order('id_siswa', ascending: false)
+              .limit(1)
+              .maybeSingle();
+          final nextId = ((lastRow?['id_siswa'] as num?)?.toInt() ?? 0) + 1;
+          insertData['id_siswa'] = nextId;
+          final retryRes = await supabase
+              .from('siswa')
+              .insert(insertData)
+              .select()
+              .maybeSingle();
+          responseData = retryRes ?? Map<String, dynamic>.from(insertData);
+        } else if (err.contains('username') || err.contains('PGRST204')) {
+          insertData.remove('username');
+          final retryRes = await supabase
+              .from('siswa')
+              .insert(insertData)
+              .select()
+              .maybeSingle();
+          responseData = retryRes ?? Map<String, dynamic>.from(insertData);
         } else {
           rethrow;
         }
       }
 
+      MasterDataService.cachedSiswa = [];
       responseData['username'] = username;
       currentUser = responseData;
       currentRole = 'Siswa';
@@ -105,10 +124,10 @@ class AuthService {
       final store = PortofolioDataStore();
       store.profile.value = SiswaProfile(
         nama: nama,
-        nisn: nisn,
+        nisn: cleanNisn,
         kelas: kelas,
         jurusan: jurusan,
-        email: email,
+        email: cleanEmail,
         noTelpon: noTelepon,
         jenisKelamin: jenisKelamin,
         avatarUrl: 'assets/images/default_avatar.png',
@@ -119,35 +138,11 @@ class AuthService {
       return {'success': true, 'data': responseData};
     } catch (e) {
       final errMsg = e.toString();
-      // Jika terjadi kendala RLS (42501) atau kendala Supabase lainnya pada registrasi
-      if (errMsg.contains('42501') || errMsg.contains('row-level security') || errMsg.contains('PGRST')) {
-        final localUser = {
-          'nama_siswa': nama,
-          'nisn': nisn,
-          'email': email,
-          'password': password,
-          'kelas': kelas,
-          'jurusan': jurusan,
-          'jenis_kelamin': jenisKelamin,
-          'no_telepon': noTelepon,
-          'username': username,
+      if (errMsg.contains('23505') || errMsg.contains('unique') || errMsg.contains('duplicate key')) {
+        return {
+          'success': false,
+          'message': 'NISN "$nisn" sudah terdaftar! Gunakan NISN lain atau masuk ke akun Anda.',
         };
-        currentUser = localUser;
-        currentRole = 'Siswa';
-        final store = PortofolioDataStore();
-        store.profile.value = SiswaProfile(
-          nama: nama,
-          nisn: nisn,
-          kelas: kelas,
-          jurusan: jurusan,
-          email: email,
-          noTelpon: noTelepon,
-          jenisKelamin: jenisKelamin,
-          avatarUrl: 'assets/images/default_avatar.png',
-          avatarBytes: null,
-        );
-        store.refreshNotifications();
-        return {'success': true, 'data': localUser};
       }
       return {'success': false, 'message': errMsg};
     }
@@ -469,20 +464,35 @@ class AuthService {
     return null;
   }
 
-  // 5. LOGIN UNIVERSAL (Bisa digunakan di mana saja)
+  // 5. LOGIN UNIVERSAL (Prioritaskan role halaman login agar lebih cepat)
   static Future<Map<String, dynamic>?> login(
     String identifier,
-    String password,
-  ) async {
-    // Cek siswa
+    String password, {
+    String? preferredRole,
+  }) async {
+    final role = preferredRole?.toLowerCase();
+    if (role == 'admin') {
+      final admin = await loginAdmin(identifier, password);
+      if (admin != null) return admin;
+      final guru = await loginGuru(identifier, password);
+      if (guru != null) return guru;
+      return await loginSiswa(identifier, password);
+    }
+    if (role == 'guru') {
+      final guru = await loginGuru(identifier, password);
+      if (guru != null) return guru;
+      final admin = await loginAdmin(identifier, password);
+      if (admin != null) return admin;
+      return await loginSiswa(identifier, password);
+    }
+
+    // Default / Siswa
     final siswa = await loginSiswa(identifier, password);
     if (siswa != null) return siswa;
 
-    // Cek guru
     final guru = await loginGuru(identifier, password);
     if (guru != null) return guru;
 
-    // Cek admin
     final admin = await loginAdmin(identifier, password);
     if (admin != null) return admin;
 
@@ -493,7 +503,10 @@ class AuthService {
   static void logout() {
     currentUser = null;
     currentRole = null;
+    MasterDataService.clearCache();
+    StorageService.invalidateAvatarCache();
     final store = PortofolioDataStore();
+    store.resetSessionData();
     store.profile.value = SiswaProfile();
     store.guruProfile.value = GuruProfile();
     store.adminProfile.value = AdminProfile();

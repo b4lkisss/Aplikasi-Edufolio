@@ -6,24 +6,62 @@ import 'storage_service.dart';
 class MasterDataService {
   static SupabaseClient get supabase => Supabase.instance.client;
 
+  static List<Map<String, dynamic>> cachedGuru = [];
+  static List<Map<String, dynamic>> cachedSiswa = [];
+  static List<Map<String, dynamic>> cachedKategori = [];
+  static List<String> cachedNamaKategori = [];
+
+  static Future<List<Map<String, dynamic>>>? _inFlightGuruFetch;
+  static Future<List<Map<String, dynamic>>>? _inFlightSiswaFetch;
+  static Future<List<Map<String, dynamic>>>? _inFlightKategoriFetch;
+
+  static void clearCache() {
+    cachedGuru = [];
+    cachedSiswa = [];
+    cachedKategori = [];
+    cachedNamaKategori = [];
+  }
+
   // ==========================================
   // GURU CRUD (TABEL: guru)
   // ==========================================
 
-  // 1. Ambil Semua Data Guru
+  // 1. Ambil Semua Data Guru (diurutkan sesuai abjad A-Z)
   static Future<List<Map<String, dynamic>>> getDaftarGuru() async {
+    if (_inFlightGuruFetch != null) {
+      return await _inFlightGuruFetch!;
+    }
+    final future = _fetchDaftarGuruInternal();
+    _inFlightGuruFetch = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightGuruFetch, future)) {
+        _inFlightGuruFetch = null;
+      }
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> _fetchDaftarGuruInternal() async {
     try {
       dynamic res;
       try {
         res = await supabase
             .from('guru')
             .select()
-            .order('nip', ascending: true);
+            .order('nama_guru', ascending: true);
       } catch (_) {
-        res = await supabase
-            .from('guru')
-            .select()
-            .order('id_guru', ascending: false);
+        try {
+          res = await supabase
+              .from('guru')
+              .select()
+              .order('nip', ascending: true);
+        } catch (_) {
+          res = await supabase
+              .from('guru')
+              .select()
+              .order('id_guru', ascending: false);
+        }
       }
 
       final avatarMap = await StorageService.getAllAvatarUrlsMap();
@@ -44,16 +82,24 @@ class MasterDataService {
           'bidang': item['bidang_mengajar'] ?? 'Umum',
           'email': item['email'] ?? '',
           'password': item['password'] ?? '',
-          'jenis_kelamin': item['jenis_kelamin'] ?? 'Laki-laki',
-          'gender': item['jenis_kelamin'] ?? 'Laki-laki',
-          'telepon': item['no_telepon'] ?? '-',
+          'jenis_kelamin': item['jenis_kelamin']?.toString() ?? '',
+          'gender': item['jenis_kelamin']?.toString() ?? '',
+          'telepon': item['no_telepon']?.toString() ?? '',
           'aktif': (item['aktif'] as bool?) ?? true,
           'avatarUrl': resolvedAvatar,
         });
       }
+      list.sort(
+        (a, b) => (a['nama'] ?? '')
+            .toString()
+            .trim()
+            .toLowerCase()
+            .compareTo((b['nama'] ?? '').toString().trim().toLowerCase()),
+      );
+      cachedGuru = list;
       return list;
     } catch (e) {
-      return [];
+      return cachedGuru;
     }
   }
 
@@ -64,7 +110,7 @@ class MasterDataService {
     required String email,
     required String password,
     required String bidang,
-    String jenisKelamin = 'Laki-laki',
+    String? jenisKelamin,
     String? noTelepon,
   }) async {
     try {
@@ -110,8 +156,10 @@ class MasterDataService {
         'email': cleanEmail,
         'password': password,
         'bidang_mengajar': bidang,
-        'jenis_kelamin': jenisKelamin,
-        if (noTelepon != null && noTelepon.isNotEmpty) 'no_telepon': noTelepon,
+        if (jenisKelamin != null && jenisKelamin.trim().isNotEmpty)
+          'jenis_kelamin': jenisKelamin.trim(),
+        if (noTelepon != null && noTelepon.trim().isNotEmpty)
+          'no_telepon': noTelepon.trim(),
       };
 
       Map<String, dynamic>? res;
@@ -177,6 +225,7 @@ class MasterDataService {
       }
 
       final resultData = res ?? Map<String, dynamic>.from(baseData);
+      cachedGuru = [];
 
       // Catat baseline ID portofolio tertinggi saat akun guru baru dibuat
       // agar notifikasi guru baru dimulai dari kosong
@@ -246,6 +295,7 @@ class MasterDataService {
       } else {
         await supabase.from('guru').update(baseData).eq(targetKey, targetVal);
       }
+      cachedGuru = [];
       return true;
     } catch (e) {
       // Fallback jika id_guru digunakan
@@ -272,15 +322,18 @@ class MasterDataService {
       if (idStr.length > 5) {
         try {
           await supabase.from('guru').delete().eq('nip', idStr);
+          cachedGuru = [];
           return true;
         } catch (_) {}
       }
 
       await supabase.from('guru').delete().eq('id_guru', id);
+      cachedGuru = [];
       return true;
     } catch (e) {
       try {
         await supabase.from('guru').delete().eq('nip', id.toString());
+        cachedGuru = [];
         return true;
       } catch (_) {
         return false;
@@ -292,20 +345,42 @@ class MasterDataService {
   // SISWA CRUD (TABEL: siswa)
   // ==========================================
 
-  // 1. Ambil Semua Data Siswa
+  // 1. Ambil Semua Data Siswa (diurutkan sesuai abjad A-Z)
   static Future<List<Map<String, dynamic>>> getDaftarSiswa() async {
+    if (_inFlightSiswaFetch != null) {
+      return await _inFlightSiswaFetch!;
+    }
+    final future = _fetchDaftarSiswaInternal();
+    _inFlightSiswaFetch = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightSiswaFetch, future)) {
+        _inFlightSiswaFetch = null;
+      }
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> _fetchDaftarSiswaInternal() async {
     try {
       dynamic res;
       try {
         res = await supabase
             .from('siswa')
             .select()
-            .order('nisn', ascending: true);
+            .order('nama_siswa', ascending: true);
       } catch (_) {
-        res = await supabase
-            .from('siswa')
-            .select()
-            .order('id_siswa', ascending: false);
+        try {
+          res = await supabase
+              .from('siswa')
+              .select()
+              .order('nisn', ascending: true);
+        } catch (_) {
+          res = await supabase
+              .from('siswa')
+              .select()
+              .order('id_siswa', ascending: false);
+        }
       }
 
       final avatarMap = await StorageService.getAllAvatarUrlsMap();
@@ -327,19 +402,27 @@ class MasterDataService {
           'kelas': item['kelas'] ?? 'X RPL A',
           'jurusan': item['jurusan'] ?? 'RPL',
           'angkatan': item['tahun_ajaran'] ?? '2024',
-          'no_telepon': item['no_telepon'] ?? '',
-          'telepon': item['no_telepon'] ?? '',
-          'jenis_kelamin': item['jenis_kelamin'] ?? 'Laki-laki',
-          'gender': item['jenis_kelamin'] ?? 'Laki-laki',
+          'no_telepon': item['no_telepon']?.toString() ?? '',
+          'telepon': item['no_telepon']?.toString() ?? '',
+          'jenis_kelamin': item['jenis_kelamin']?.toString() ?? '',
+          'gender': item['jenis_kelamin']?.toString() ?? '',
           'password': item['password'] ?? '',
           'username': item['username'] ?? '',
           'avatar': (item['jenis_kelamin']?.toString().toLowerCase() == 'perempuan') ? 0 : 1,
           'avatarUrl': resolvedAvatar,
         });
       }
+      list.sort(
+        (a, b) => (a['nama'] ?? '')
+            .toString()
+            .trim()
+            .toLowerCase()
+            .compareTo((b['nama'] ?? '').toString().trim().toLowerCase()),
+      );
+      cachedSiswa = list;
       return list;
     } catch (e) {
-      return [];
+      return cachedSiswa;
     }
   }
 
@@ -351,9 +434,9 @@ class MasterDataService {
     required String password,
     required String kelas,
     required String jurusan,
-    String angkatan = '2024',
-    String jenisKelamin = 'Laki-laki',
-    String noTelepon = '-',
+    String? angkatan,
+    String? jenisKelamin,
+    String? noTelepon,
     String username = '',
   }) async {
     try {
@@ -398,12 +481,15 @@ class MasterDataService {
         'password': password,
         'kelas': kelas,
         'jurusan': jurusan,
-        'tahun_ajaran': angkatan,
-        'jenis_kelamin': jenisKelamin,
-        'no_telepon': noTelepon,
+        if (angkatan != null && angkatan.trim().isNotEmpty)
+          'tahun_ajaran': angkatan.trim(),
+        if (jenisKelamin != null && jenisKelamin.trim().isNotEmpty)
+          'jenis_kelamin': jenisKelamin.trim(),
+        if (noTelepon != null && noTelepon.trim().isNotEmpty)
+          'no_telepon': noTelepon.trim(),
       };
-      if (username.isNotEmpty) {
-        data['username'] = username;
+      if (username.trim().isNotEmpty) {
+        data['username'] = username.trim();
       }
 
       Map<String, dynamic>? res;
@@ -443,6 +529,7 @@ class MasterDataService {
       }
 
       final resultData = res ?? Map<String, dynamic>.from(data);
+      cachedSiswa = [];
 
       return {
         'success': true,
@@ -503,6 +590,7 @@ class MasterDataService {
       } else {
         await supabase.from('siswa').update(baseData).eq(targetKey, targetVal);
       }
+      cachedSiswa = [];
       return true;
     } catch (e) {
       try {
@@ -529,15 +617,18 @@ class MasterDataService {
       if (idStr.length > 5) {
         try {
           await supabase.from('siswa').delete().eq('nisn', idStr);
+          cachedSiswa = [];
           return true;
         } catch (_) {}
       }
 
       await supabase.from('siswa').delete().eq('id_siswa', id);
+      cachedSiswa = [];
       return true;
     } catch (e) {
       try {
         await supabase.from('siswa').delete().eq('nisn', id.toString());
+        cachedSiswa = [];
         return true;
       } catch (_) {
         return false;
@@ -551,28 +642,83 @@ class MasterDataService {
 
   // 1. Ambil Semua Kategori beserta jumlah portofolionya
   static Future<List<Map<String, dynamic>>> getDaftarKategori() async {
+    if (_inFlightKategoriFetch != null) {
+      return await _inFlightKategoriFetch!;
+    }
+    final future = _fetchDaftarKategoriInternal();
+    _inFlightKategoriFetch = future;
     try {
-      final res = await supabase
-          .from('kategori')
-          .select('id_kategori, nama_kategori, portofolio_siswa(id_portofolio)')
-          .order('id_kategori', ascending: true);
+      return await future;
+    } finally {
+      if (identical(_inFlightKategoriFetch, future)) {
+        _inFlightKategoriFetch = null;
+      }
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> _fetchDaftarKategoriInternal() async {
+    try {
+      dynamic res;
+      try {
+        res = await supabase
+            .from('kategori')
+            .select('id_kategori, nama_kategori, portofolio_siswa(id_portofolio)')
+            .order('id_kategori', ascending: true);
+      } catch (_) {
+        res = await supabase
+            .from('kategori')
+            .select('id_kategori, nama_kategori')
+            .order('id_kategori', ascending: true);
+      }
 
       final List<Map<String, dynamic>> list = [];
+      final List<String> names = [];
+      final Set<String> seen = {};
       for (var row in (res as List)) {
         int count = 0;
         if (row['portofolio_siswa'] != null && row['portofolio_siswa'] is List) {
           count = (row['portofolio_siswa'] as List).length;
         }
+        final nama = (row['nama_kategori'] ?? '').toString();
         list.add({
           'id': row['id_kategori'],
-          'nama': row['nama_kategori'] ?? '',
+          'nama': nama,
           'jumlah': '$count data',
           'count': count,
         });
+        final clean = nama.trim();
+        if (clean.isNotEmpty && seen.add(clean.toLowerCase())) {
+          names.add(clean);
+        }
       }
+      cachedKategori = list;
+      if (names.isNotEmpty) cachedNamaKategori = names;
       return list;
     } catch (e) {
-      return [];
+      return cachedKategori;
+    }
+  }
+
+  // 1b. Ambil daftar nama kategori dari tabel kategori Supabase (untuk dropdown)
+  static Future<List<String>> getNamaKategoriList() async {
+    try {
+      final res = await supabase
+          .from('kategori')
+          .select('nama_kategori')
+          .order('id_kategori', ascending: true);
+
+      final List<String> names = [];
+      final Set<String> seen = {};
+      for (var row in (res as List)) {
+        final nama = (row['nama_kategori'] ?? '').toString().trim();
+        if (nama.isNotEmpty && seen.add(nama.toLowerCase())) {
+          names.add(nama);
+        }
+      }
+      if (names.isNotEmpty) cachedNamaKategori = names;
+      return names;
+    } catch (e) {
+      return cachedNamaKategori;
     }
   }
 
@@ -582,6 +728,8 @@ class MasterDataService {
       final res = await supabase.from('kategori').insert({
         'nama_kategori': nama.trim(),
       }).select().single();
+      cachedKategori = [];
+      cachedNamaKategori = [];
 
       return {
         'success': true,
@@ -603,6 +751,8 @@ class MasterDataService {
       await supabase.from('kategori').update({
         'nama_kategori': namaBaru.trim(),
       }).eq('id_kategori', id);
+      cachedKategori = [];
+      cachedNamaKategori = [];
       return true;
     } catch (e) {
       return false;
@@ -613,6 +763,8 @@ class MasterDataService {
   static Future<bool> hapusKategori(dynamic id) async {
     try {
       await supabase.from('kategori').delete().eq('id_kategori', id);
+      cachedKategori = [];
+      cachedNamaKategori = [];
       return true;
     } catch (e) {
       return false;

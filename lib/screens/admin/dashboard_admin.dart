@@ -29,8 +29,8 @@ class _DashboardAdminState extends State<DashboardAdmin> {
   int selectedMenu = 0;
   String selectedPeriod = 'Semua';
 
-  int totalSiswaCount = 0;
-  int totalGuruCount = 0;
+  int totalSiswaCount = MasterDataService.cachedSiswa.length;
+  int totalGuruCount = MasterDataService.cachedGuru.length;
   bool isLoadingStats = false;
 
   @override
@@ -42,13 +42,15 @@ class _DashboardAdminState extends State<DashboardAdmin> {
 
   Future<void> _fetchCounts() async {
     setState(() => isLoadingStats = true);
-    final siswaList = await MasterDataService.getDaftarSiswa();
-    final guruList = await MasterDataService.getDaftarGuru();
+    final results = await Future.wait([
+      MasterDataService.getDaftarSiswa(),
+      MasterDataService.getDaftarGuru(),
+    ]);
     if (!mounted) return;
     setState(() {
       isLoadingStats = false;
-      totalSiswaCount = siswaList.length;
-      totalGuruCount = guruList.length;
+      totalSiswaCount = results[0].length;
+      totalGuruCount = results[1].length;
     });
   }
 

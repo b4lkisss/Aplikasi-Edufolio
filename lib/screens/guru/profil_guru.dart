@@ -44,8 +44,8 @@ class _ProfilGuruState extends State<ProfilGuru> {
     nipController.text = guru.nip;
     bidangController.text = guru.bidang;
     emailController.text = guru.email;
-    tglLahirController.text = guru.tglLahir;
-    noTelponController.text = guru.noTelpon;
+    tglLahirController.text = guru.tglLahir == '-' ? '' : guru.tglLahir;
+    noTelponController.text = guru.noTelpon == '-' ? '' : guru.noTelpon;
     final rawJk = guru.jenisKelamin.trim().toLowerCase();
     if (rawJk == 'laki-laki') {
       selectedGender = 'Laki-laki';
@@ -127,26 +127,27 @@ class _ProfilGuruState extends State<ProfilGuru> {
       }
     }
 
+    final oldGuru = PortofolioDataStore().guruProfile.value;
+    final cleanTgl = tglLahirController.text.trim();
+    final cleanTelpon = noTelponController.text.trim();
+    final cleanGender = (selectedGender ?? '').trim();
+
     final updated = GuruProfile(
       nama: namaController.text.trim().isNotEmpty
           ? namaController.text.trim()
-          : 'Balqis Demes Piscesa',
+          : oldGuru.nama,
       nip: nipController.text.trim().isNotEmpty
           ? nipController.text.trim()
-          : '1625891829',
+          : oldGuru.nip,
       bidang: bidangController.text.trim().isNotEmpty
           ? bidangController.text.trim()
-          : 'Bahasa Inggris',
+          : oldGuru.bidang,
       email: emailController.text.trim().isNotEmpty
           ? emailController.text.trim()
-          : 'ardiiz@gmail.com',
-      tglLahir: tglLahirController.text.trim().isNotEmpty
-          ? tglLahirController.text.trim()
-          : '14-02-2008',
-      noTelpon: noTelponController.text.trim().isNotEmpty
-          ? noTelponController.text.trim()
-          : '083930865308943',
-      jenisKelamin: selectedGender ?? '',
+          : oldGuru.email,
+      tglLahir: cleanTgl.isNotEmpty ? cleanTgl : '-',
+      noTelpon: cleanTelpon.isNotEmpty ? cleanTelpon : '-',
+      jenisKelamin: cleanGender,
       avatarUrl: avatarUrl,
       avatarBytes: selectedImageBytes,
     );
@@ -158,6 +159,7 @@ class _ProfilGuruState extends State<ProfilGuru> {
       final supabase = StorageService.supabase;
       final email = emailController.text.trim();
       final nip = nipController.text.trim();
+      final authNip = AuthService.currentUser?['nip']?.toString().trim() ?? '';
       final currentId = AuthService.currentUser?['id_guru'];
 
       final basePayload = <String, dynamic>{
@@ -165,17 +167,18 @@ class _ProfilGuruState extends State<ProfilGuru> {
         'nip': updated.nip,
         'email': updated.email,
         'bidang_mengajar': updated.bidang,
-        'jenis_kelamin': updated.jenisKelamin,
+        if (cleanGender.isNotEmpty) 'jenis_kelamin': cleanGender,
+        if (cleanTelpon.isNotEmpty && cleanTelpon != '-') 'no_telepon': cleanTelpon,
       };
 
       Future<void> runUpdate(Map<String, dynamic> payload) async {
-        if (currentId != null) {
+        final targetNip = authNip.isNotEmpty ? authNip : nip;
+        if (targetNip.isNotEmpty && targetNip != '-') {
+          await supabase.from('guru').update(payload).eq('nip', targetNip);
+        } else if (currentId != null) {
           await supabase.from('guru').update(payload).eq('id_guru', currentId);
-        } else if (email.isNotEmpty || nip.isNotEmpty) {
-          await supabase
-              .from('guru')
-              .update(payload)
-              .or('email.eq.$email,nip.eq.$nip');
+        } else if (email.isNotEmpty) {
+          await supabase.from('guru').update(payload).eq('email', email);
         }
       }
 
@@ -183,10 +186,20 @@ class _ProfilGuruState extends State<ProfilGuru> {
         try {
           await runUpdate({...basePayload, 'foto_profil': avatarUrl});
         } catch (_) {
-          await runUpdate(basePayload);
+          try {
+            await runUpdate(basePayload);
+          } catch (_) {
+            basePayload.remove('no_telepon');
+            await runUpdate(basePayload);
+          }
         }
       } else {
-        await runUpdate(basePayload);
+        try {
+          await runUpdate(basePayload);
+        } catch (_) {
+          basePayload.remove('no_telepon');
+          await runUpdate(basePayload);
+        }
       }
 
       if (AuthService.currentUser != null) {
@@ -194,7 +207,12 @@ class _ProfilGuruState extends State<ProfilGuru> {
         AuthService.currentUser!['nip'] = updated.nip;
         AuthService.currentUser!['email'] = updated.email;
         AuthService.currentUser!['bidang_mengajar'] = updated.bidang;
-        AuthService.currentUser!['jenis_kelamin'] = updated.jenisKelamin;
+        if (cleanGender.isNotEmpty) {
+          AuthService.currentUser!['jenis_kelamin'] = cleanGender;
+        }
+        if (cleanTelpon.isNotEmpty && cleanTelpon != '-') {
+          AuthService.currentUser!['no_telepon'] = cleanTelpon;
+        }
         if (avatarUrl.startsWith('http')) {
           AuthService.currentUser!['foto_profil'] = avatarUrl;
         }

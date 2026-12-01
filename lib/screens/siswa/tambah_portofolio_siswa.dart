@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../services/image_picker_service.dart';
+import '../../services/master_data_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/portofolio_service.dart';
 import '../../widgets/pilih_foto_dialog.dart';
@@ -32,7 +33,7 @@ class _TambahPortofolioSiswaState extends State<TambahPortofolioSiswa> {
   String? uploadedFileName;
   bool isLoading = false;
 
-  final List<String> opsiKategori = [
+  List<String> opsiKategori = [
     'Prestasi & Lomba',
     'Sertifikat',
     'Projek',
@@ -60,6 +61,23 @@ class _TambahPortofolioSiswaState extends State<TambahPortofolioSiswa> {
     'Mobile Developer',
     'Lainnya',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadKategoriFromSupabase();
+  }
+
+  Future<void> _loadKategoriFromSupabase() async {
+    final dbKategori = await MasterDataService.getNamaKategoriList();
+    if (!mounted || dbKategori.isEmpty) return;
+    setState(() {
+      opsiKategori = dbKategori;
+      if (selectedKategori != null && !opsiKategori.contains(selectedKategori)) {
+        selectedKategori = null;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -250,7 +268,7 @@ class _TambahPortofolioSiswaState extends State<TambahPortofolioSiswa> {
             Icon(Icons.check_circle_rounded, color: Colors.white),
             SizedBox(width: 10),
             Expanded(
-              child: Text('Portofolio berhasil dikirim dan tersimpan ke Supabase!'),
+              child: Text('Portofolio berhasil ditambahkan!'),
             ),
           ],
         ),

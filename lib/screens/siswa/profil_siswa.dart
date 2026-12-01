@@ -48,7 +48,9 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
     namaController = TextEditingController(text: profile.nama);
     nisnController = TextEditingController(text: profile.nisn);
     emailController = TextEditingController(text: profile.email);
-    noTelponController = TextEditingController(text: profile.noTelpon);
+    noTelponController = TextEditingController(
+      text: profile.noTelpon == '-' ? '' : profile.noTelpon,
+    );
 
     final rawKelas = profile.kelas.trim();
     final rawJurusan = profile.jurusan.trim();
@@ -105,22 +107,24 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
       }
     }
 
+    final oldProfile = dataStore.profile.value;
+    final cleanTelpon = noTelponController.text.trim();
+    final cleanGender = (selectedJenisKelamin ?? '').trim();
+
     final updated = SiswaProfile(
       nama: namaController.text.trim().isNotEmpty
           ? namaController.text.trim()
-          : 'Andi Ardiansyah',
+          : oldProfile.nama,
       nisn: nisnController.text.trim().isNotEmpty
           ? nisnController.text.trim()
-          : '123445678',
-      kelas: selectedKelas ?? '',
-      jurusan: selectedJurusan ?? '',
+          : oldProfile.nisn,
+      kelas: selectedKelas ?? oldProfile.kelas,
+      jurusan: selectedJurusan ?? oldProfile.jurusan,
       email: emailController.text.trim().isNotEmpty
           ? emailController.text.trim()
-          : 'andi@gmail.com',
-      noTelpon: noTelponController.text.trim().isNotEmpty
-          ? noTelponController.text.trim()
-          : '08819437942',
-      jenisKelamin: selectedJenisKelamin ?? '',
+          : oldProfile.email,
+      noTelpon: cleanTelpon.isNotEmpty ? cleanTelpon : '-',
+      jenisKelamin: cleanGender,
       avatarUrl: avatarUrl,
       avatarBytes: selectedImageBytes,
     );
@@ -132,6 +136,7 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
       final supabase = StorageService.supabase;
       final email = emailController.text.trim();
       final nisn = nisnController.text.trim();
+      final authNisn = AuthService.currentUser?['nisn']?.toString().trim() ?? '';
       final currentId = AuthService.currentUser?['id_siswa'];
 
       final basePayload = <String, dynamic>{
@@ -140,20 +145,20 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
         'email': updated.email,
         'kelas': updated.kelas,
         'jurusan': updated.jurusan,
-        'no_telepon': updated.noTelpon,
-        'jenis_kelamin': updated.jenisKelamin,
+        if (cleanTelpon.isNotEmpty && cleanTelpon != '-') 'no_telepon': cleanTelpon,
+        if (cleanGender.isNotEmpty) 'jenis_kelamin': cleanGender,
       };
 
       // Coba update dengan foto_profil terlebih dahulu; jika kolom foto_profil belum ada di tabel siswa,
       // otomatis fallback update data siswa tanpa foto_profil agar update profil tidak gagal (PGRST204).
       Future<void> runUpdate(Map<String, dynamic> payload) async {
-        if (currentId != null) {
+        final targetNisn = authNisn.isNotEmpty ? authNisn : nisn;
+        if (targetNisn.isNotEmpty && targetNisn != '-') {
+          await supabase.from('siswa').update(payload).eq('nisn', targetNisn);
+        } else if (currentId != null) {
           await supabase.from('siswa').update(payload).eq('id_siswa', currentId);
-        } else if (email.isNotEmpty || nisn.isNotEmpty) {
-          await supabase
-              .from('siswa')
-              .update(payload)
-              .or('email.eq.$email,nisn.eq.$nisn');
+        } else if (email.isNotEmpty) {
+          await supabase.from('siswa').update(payload).eq('email', email);
         }
       }
 
@@ -173,8 +178,12 @@ class _ProfilSiswaState extends State<ProfilSiswa> {
         AuthService.currentUser!['email'] = updated.email;
         AuthService.currentUser!['kelas'] = updated.kelas;
         AuthService.currentUser!['jurusan'] = updated.jurusan;
-        AuthService.currentUser!['no_telepon'] = updated.noTelpon;
-        AuthService.currentUser!['jenis_kelamin'] = updated.jenisKelamin;
+        if (cleanTelpon.isNotEmpty && cleanTelpon != '-') {
+          AuthService.currentUser!['no_telepon'] = cleanTelpon;
+        }
+        if (cleanGender.isNotEmpty) {
+          AuthService.currentUser!['jenis_kelamin'] = cleanGender;
+        }
         if (avatarUrl.startsWith('http')) {
           AuthService.currentUser!['foto_profil'] = avatarUrl;
         }

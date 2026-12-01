@@ -27,7 +27,7 @@ class _DashboardGuruState extends State<DashboardGuru> {
 
   int selectedMenu = 0;
   String selectedPeriod = 'Semua';
-  int totalSiswaCount = 0;
+  int totalSiswaCount = MasterDataService.cachedSiswa.length;
 
   @override
   void initState() {
@@ -488,59 +488,82 @@ class _DashboardGuruState extends State<DashboardGuru> {
                       }).toList();
 
                       if (pendingFiltered.isEmpty) {
-                        return Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
+                        return ValueListenableBuilder<bool>(
+                          valueListenable: dataStore.isLoadingPortofolio,
+                          builder: (context, isPortoLoading, _) {
+                            if (isPortoLoading && items.isEmpty) {
+                              return Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(vertical: 42),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                      color: const Color(0xFFE2E8F0), width: 1.2),
+                                ),
+                                child: const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              );
+                            }
+                            return Container(
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                    color: const Color(0xFFE2E8F0), width: 1.2),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 64,
-                                  height: 64,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFF1F5F9),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons.inbox_rounded,
-                                      size: 36,
-                                      color: Color(0xFF94A3B8),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 36, horizontal: 16),
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 64,
+                                      height: 64,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFF1F5F9),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Center(
+                                        child: Icon(
+                                          Icons.inbox_rounded,
+                                          size: 36,
+                                          color: Color(0xFF94A3B8),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 12),
+                                    const Text(
+                                      'Belum ada pengajuan verifikasi',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF1E293B),
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Tidak ada portofolio yang menunggu verifikasi.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                          fontSize: 12, color: Color(0xFF64748B)),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Belum ada pengajuan verifikasi',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1E293B),
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Tidak ada portofolio yang menunggu verifikasi.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                                ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            );
+                          },
                         );
                       }
 

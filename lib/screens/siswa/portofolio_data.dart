@@ -234,6 +234,10 @@ class PortofolioDataStore {
   final ValueNotifier<List<PortofolioItem>> portofolioList =
       ValueNotifier<List<PortofolioItem>>([]);
 
+  final ValueNotifier<bool> isLoadingPortofolio = ValueNotifier<bool>(false);
+  bool hasLoadedPortofolioOnce = false;
+  Future<void>? _inFlightPortofolioFetch;
+
   final ValueNotifier<SiswaProfile> profile =
       ValueNotifier<SiswaProfile>(SiswaProfile());
 
@@ -407,6 +411,22 @@ class PortofolioDataStore {
 
   // CRUD METODE PORTOFOLIO DENGAN SINKRONISASI SUPABASE
   Future<void> fetchFromSupabase() async {
+    if (_inFlightPortofolioFetch != null) {
+      return await _inFlightPortofolioFetch!;
+    }
+    final future = _fetchFromSupabaseInternal();
+    _inFlightPortofolioFetch = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_inFlightPortofolioFetch, future)) {
+        _inFlightPortofolioFetch = null;
+      }
+    }
+  }
+
+  Future<void> _fetchFromSupabaseInternal() async {
+    isLoadingPortofolio.value = true;
     try {
       final supabaseItems = await PortofolioService.fetchAllPortofolio();
       await _ensureActiveGuruBaseline(supabaseItems);
@@ -415,7 +435,17 @@ class PortofolioDataStore {
       syncNotificationsFromPortofolio(supabaseItems);
     } catch (e) {
       // Jika error / offline
+    } finally {
+      hasLoadedPortofolioOnce = true;
+      isLoadingPortofolio.value = false;
     }
+  }
+
+  void resetSessionData() {
+    portofolioList.value = [];
+    notifications.value = [];
+    hasLoadedPortofolioOnce = false;
+    isLoadingPortofolio.value = false;
   }
 
   Future<void> _ensureActiveGuruBaseline(List<PortofolioItem> items) async {

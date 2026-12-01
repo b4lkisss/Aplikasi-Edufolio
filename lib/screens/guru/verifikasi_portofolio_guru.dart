@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/master_data_service.dart';
 import 'detail_portofolio_guru.dart';
 import '../siswa/portofolio_data.dart';
 import '../notifikasi_screen.dart';
@@ -25,7 +26,7 @@ class _VerifikasiPortofolioGuruState extends State<VerifikasiPortofolioGuru> {
   int currentPage = 1;
   final int itemsPerPage = 5;
 
-  final List<String> kategoriList = [
+  List<String> kategoriList = [
     'Kategori',
     'Prestasi & Lomba',
     'Sertifikat',
@@ -37,6 +38,18 @@ class _VerifikasiPortofolioGuruState extends State<VerifikasiPortofolioGuru> {
   void initState() {
     super.initState();
     dataStore.fetchFromSupabase();
+    _loadKategoriFromSupabase();
+  }
+
+  Future<void> _loadKategoriFromSupabase() async {
+    final dbKategori = await MasterDataService.getNamaKategoriList();
+    if (!mounted || dbKategori.isEmpty) return;
+    setState(() {
+      kategoriList = ['Kategori', ...dbKategori];
+      if (!kategoriList.contains(selectedKategori)) {
+        selectedKategori = 'Kategori';
+      }
+    });
   }
 
   @override
@@ -276,28 +289,39 @@ class _VerifikasiPortofolioGuruState extends State<VerifikasiPortofolioGuru> {
 
                       // DAFTAR KARTU PENGAJUAN
                       if (filteredList.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 40),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.folder_open_rounded,
-                                  size: 48,
-                                  color: Colors.grey.shade400,
+                        ValueListenableBuilder<bool>(
+                          valueListenable: dataStore.isLoadingPortofolio,
+                          builder: (context, isPortoLoading, _) {
+                            if (isPortoLoading && rawItems.isEmpty) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 60),
+                                child: Center(child: CircularProgressIndicator()),
+                              );
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 40),
+                              child: Center(
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      Icons.folder_open_rounded,
+                                      size: 48,
+                                      color: Colors.grey.shade400,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Tidak ada portofolio $statusFilter',
+                                      style: const TextStyle(
+                                        color: Color(0xFF64748B),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Tidak ada portofolio $statusFilter',
-                                  style: const TextStyle(
-                                    color: Color(0xFF64748B),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            );
+                          },
                         )
                       else ...[
                         ...paginatedList.map((item) => _buildSubmissionCard(item)),

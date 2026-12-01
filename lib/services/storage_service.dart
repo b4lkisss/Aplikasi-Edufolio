@@ -4,6 +4,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class StorageService {
   static SupabaseClient get supabase => Supabase.instance.client;
 
+  static Map<String, String>? _cachedAvatarMap;
+  static DateTime? _avatarCacheTime;
+  static Future<Map<String, String>>? _inFlightAvatarFetch;
+
+  static void invalidateAvatarCache() {
+    _cachedAvatarMap = null;
+    _avatarCacheTime = null;
+  }
+
   // 1. Upload Foto Profil ke bucket 'foto-profil' dengan ID pengguna & cache-buster
   static Future<String?> uploadFotoProfil(
     Uint8List bytes, {
@@ -69,6 +78,7 @@ class StorageService {
       }
 
       // Gunakan URL bertanggal atau tambahkan query parameter cache-buster agar NetworkImage langsung ter-refresh
+      invalidateAvatarCache();
       final baseUrl = supabase.storage.from('foto-profil').getPublicUrl(staticPath);
       return '$baseUrl?t=$timestamp';
     } catch (e) {
@@ -179,7 +189,35 @@ class StorageService {
   }
 
   // 1c. Ambil peta semua foto di folder avatars untuk pencocokan cepat daftar Siswa/Guru
-  static Future<Map<String, String>> getAllAvatarUrlsMap() async {
+  static Future<Map<String, String>> getAllAvatarUrlsMap({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh &&
+        _cachedAvatarMap != null &&
+        _avatarCacheTime != null &&
+        DateTime.now().difference(_avatarCacheTime!).inSeconds < 45) {
+      return _cachedAvatarMap!;
+    }
+
+    if (_inFlightAvatarFetch != null) {
+      return await _inFlightAvatarFetch!;
+    }
+
+    final future = _fetchAllAvatarUrlsMapInternal();
+    _inFlightAvatarFetch = future;
+    try {
+      final result = await future;
+      _cachedAvatarMap = result;
+      _avatarCacheTime = DateTime.now();
+      return result;
+    } finally {
+      if (identical(_inFlightAvatarFetch, future)) {
+        _inFlightAvatarFetch = null;
+      }
+    }
+  }
+
+  static Future<Map<String, String>> _fetchAllAvatarUrlsMapInternal() async {
     final Map<String, String> result = {};
     try {
       final files = await supabase.storage.from('foto-profil').list(

@@ -207,25 +207,35 @@ class _StatusVerifikasiSiswaState extends State<StatusVerifikasiSiswa> {
               // LIST KARTU STATUS VERIFIKASI
               Expanded(
                 child: pageItems.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.assignment_outlined,
-                              size: 54,
-                              color: Colors.grey.shade400,
+                    ? ValueListenableBuilder<bool>(
+                        valueListenable: dataStore.isLoadingPortofolio,
+                        builder: (context, isPortoLoading, _) {
+                          if (isPortoLoading && allItems.isEmpty) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.assignment_outlined,
+                                  size: 54,
+                                  color: Colors.grey.shade400,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Tidak ada data dengan status "$selectedStatus"',
+                                  style: TextStyle(
+                                    color: Colors.grey.shade600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Tidak ada data dengan status "$selectedStatus"',
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.symmetric(horizontal: 16),

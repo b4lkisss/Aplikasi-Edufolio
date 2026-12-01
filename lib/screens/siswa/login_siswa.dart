@@ -42,7 +42,11 @@ class _LoginSiswaState extends State<LoginSiswa> {
       isLoading = true;
     });
 
-    final account = await AuthService.login(identifier, password);
+    final account = await AuthService.login(
+      identifier,
+      password,
+      preferredRole: 'Siswa',
+    );
 
     if (!mounted) return;
     setState(() {
@@ -84,6 +88,8 @@ class _LoginSiswaState extends State<LoginSiswa> {
             nip: user['nip'] ?? '',
             email: user['email'] ?? '',
             bidang: user['bidang_mengajar'] ?? 'Guru Pengajar',
+            noTelpon: user['no_telepon']?.toString() ?? '-',
+            jenisKelamin: user['jenis_kelamin']?.toString() ?? '',
             avatarUrl: effectiveAvatar,
             avatarBytes: null,
           );
@@ -97,6 +103,8 @@ class _LoginSiswaState extends State<LoginSiswa> {
           dataStore.adminProfile.value = AdminProfile(
             nama: user['nama_admin'] ?? 'Administrator',
             email: user['email'] ?? 'admin@edufolio.com',
+            noTelpon: user['no_telepon']?.toString() ?? '-',
+            jenisKelamin: user['jenis_kelamin']?.toString() ?? '',
             avatarUrl: effectiveAvatar,
             avatarBytes: null,
           );

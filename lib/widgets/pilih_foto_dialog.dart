@@ -5,11 +5,9 @@ import 'package:image_picker/image_picker.dart';
 import '../services/image_picker_service.dart';
 
 class PilihFotoDialog {
-  /// Cek apakah pengguna membuka lewat HP (mobile) atau Laptop / Desktop
+  /// Cek apakah pengguna membuka lewat HP (Android/iOS) atau Laptop / Desktop
+  /// (baik aplikasi native maupun browser di laptop, termasuk saat ukuran jendela diperkecil)
   static bool isMobile(BuildContext context) {
-    if (kIsWeb) {
-      return MediaQuery.of(context).size.width < 700;
-    }
     return defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
   }

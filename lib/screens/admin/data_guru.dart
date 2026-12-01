@@ -40,11 +40,17 @@ class _DataGuruState extends State<DataGuru> {
   @override
   void initState() {
     super.initState();
+    if (MasterDataService.cachedGuru.isNotEmpty) {
+      daftarGuru = List.from(MasterDataService.cachedGuru);
+      isLoading = false;
+    }
     _fetchGuruFromSupabase();
   }
 
   Future<void> _fetchGuruFromSupabase() async {
-    setState(() => isLoading = true);
+    if (daftarGuru.isEmpty) {
+      setState(() => isLoading = true);
+    }
     final data = await MasterDataService.getDaftarGuru();
     if (mounted) {
       setState(() {
@@ -60,9 +66,9 @@ class _DataGuruState extends State<DataGuru> {
     super.dispose();
   }
 
-  // FILTER GURU
+  // FILTER GURU (DIURUTKAN SESUAI ABJAD A-Z)
   List<Map<String, dynamic>> get filteredGuru {
-    return daftarGuru.where((guru) {
+    final result = daftarGuru.where((guru) {
       final search = searchController.text.toLowerCase();
 
       final cocokNama =
@@ -77,6 +83,15 @@ class _DataGuruState extends State<DataGuru> {
 
       return (cocokNama || cocokBidang) && cocokFilter;
     }).toList();
+
+    result.sort(
+      (a, b) => (a['nama'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase()
+          .compareTo((b['nama'] ?? '').toString().trim().toLowerCase()),
+    );
+    return result;
   }
 
   // TAMBAH GURU (BOTTOM SHEET SESUAI GAMBAR)
@@ -1766,20 +1781,22 @@ class _DataGuruState extends State<DataGuru> {
               child: RefreshIndicator(
                 color: primaryColor,
                 onRefresh: _fetchGuruFromSupabase,
-                child: pageData.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
-                          SizedBox(height: 180),
-                          Center(
-                            child: Text(
-                              'Data guru tidak ditemukan',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
+                child: (isLoading && daftarGuru.isEmpty)
+                    ? const Center(child: CircularProgressIndicator())
+                    : pageData.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: const [
+                              SizedBox(height: 180),
+                              Center(
+                                child: Text(
+                                  'Data guru tidak ditemukan',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,

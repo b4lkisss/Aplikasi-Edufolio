@@ -461,48 +461,72 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
                           : items;
 
                       if (siswaItems.isEmpty) {
-                        return Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-                          child: const Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.hourglass_empty_rounded,
-                                  size: 40,
-                                  color: Color(0xFF94A3B8),
+                        return ValueListenableBuilder<bool>(
+                          valueListenable: dataStore.isLoadingPortofolio,
+                          builder: (context, isPortoLoading, _) {
+                            if (isPortoLoading && items.isEmpty) {
+                              return Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(vertical: 42),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                      color: const Color(0xFFE2E8F0), width: 1.2),
                                 ),
-                                SizedBox(height: 10),
-                                Text(
-                                  'Belum Ada Pengajuan Portofolio',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1E293B),
+                                child: const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              );
+                            }
+                            return Container(
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                    color: const Color(0xFFE2E8F0), width: 1.2),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
                                   ),
+                                ],
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 36, horizontal: 16),
+                              child: const Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.hourglass_empty_rounded,
+                                      size: 40,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                    SizedBox(height: 10),
+                                    Text(
+                                      'Belum Ada Pengajuan Portofolio',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF1E293B),
+                                      ),
+                                    ),
+                                    SizedBox(height: 4),
+                                    Text(
+                                      'Tekan tombol "Upload Karya Baru" untuk mulai mengajukan portofolio.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: Color(0xFF64748B)),
+                                    ),
+                                  ],
                                 ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Tekan tombol "Upload Karya Baru" untuk mulai mengajukan portofolio.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                                ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            );
+                          },
                         );
                       }
 

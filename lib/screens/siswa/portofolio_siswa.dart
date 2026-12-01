@@ -35,7 +35,7 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
   int currentPage = 1;
   final int itemsPerPage = 8;
 
-  final List<String> kategoriList = [
+  List<String> kategoriList = [
     'Kategori',
     'Prestasi & Lomba',
     'Sertifikat',
@@ -47,6 +47,7 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
   void initState() {
     super.initState();
     dataStore.fetchFromSupabase();
+    _loadKategoriFromSupabase();
     selectedKategori = widget.initialKategori ?? 'Kategori';
     if (selectedKategori == 'Semua' || selectedKategori == 'Semua Kategori') {
       selectedKategori = 'Kategori';
@@ -54,6 +55,23 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
     if (!kategoriList.contains(selectedKategori)) {
       selectedKategori = 'Kategori';
     }
+  }
+
+  Future<void> _loadKategoriFromSupabase() async {
+    final dbKategori = await MasterDataService.getNamaKategoriList();
+    if (!mounted || dbKategori.isEmpty) return;
+    setState(() {
+      kategoriList = ['Kategori', ...dbKategori];
+      final initKat = widget.initialKategori;
+      if (initKat != null &&
+          initKat != 'Semua' &&
+          initKat != 'Semua Kategori' &&
+          kategoriList.contains(initKat)) {
+        selectedKategori = initKat;
+      } else if (!kategoriList.contains(selectedKategori)) {
+        selectedKategori = 'Kategori';
+      }
+    });
   }
 
   @override
@@ -342,25 +360,35 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
               // LIST ITEM PORTOFOLIO
               Expanded(
                 child: pageItems.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.folder_open_rounded,
-                              size: 54,
-                              color: Colors.grey.shade400,
+                    ? ValueListenableBuilder<bool>(
+                        valueListenable: dataStore.isLoadingPortofolio,
+                        builder: (context, isPortoLoading, _) {
+                          if (isPortoLoading && allItems.isEmpty) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.folder_open_rounded,
+                                  size: 54,
+                                  color: Colors.grey.shade400,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Belum ada karya untuk kategori ini',
+                                  style: TextStyle(
+                                    color: Colors.grey.shade600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Belum ada karya untuk kategori ini',
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.symmetric(

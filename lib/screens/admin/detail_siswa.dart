@@ -254,16 +254,26 @@ class _DetailSiswaState extends State<DetailSiswa> {
                                 const SizedBox(height: 10),
                                 _buildInfoRow(
                                   'No Telpon',
-                                  siswa['no_telepon'] != null && siswa['no_telepon'].toString().isNotEmpty
-                                      ? siswa['no_telepon'].toString()
-                                      : (siswa['telepon'] ?? '-'),
+                                  (siswa['no_telepon'] ?? siswa['telepon'] ?? '')
+                                          .toString()
+                                          .trim()
+                                          .isNotEmpty
+                                      ? (siswa['no_telepon'] ?? siswa['telepon'])
+                                          .toString()
+                                          .trim()
+                                      : '-',
                                 ),
                                 const SizedBox(height: 10),
                                 _buildInfoRow(
                                   'Jenis Kelamin',
-                                  siswa['jenis_kelamin'] != null && siswa['jenis_kelamin'].toString().isNotEmpty
-                                      ? siswa['jenis_kelamin'].toString()
-                                      : (siswa['gender'] ?? '-'),
+                                  (siswa['jenis_kelamin'] ?? siswa['gender'] ?? '')
+                                          .toString()
+                                          .trim()
+                                          .isNotEmpty
+                                      ? (siswa['jenis_kelamin'] ?? siswa['gender'])
+                                          .toString()
+                                          .trim()
+                                      : '-',
                                 ),
                                 const SizedBox(height: 10),
                                 _buildInfoRow(

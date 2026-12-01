@@ -31,11 +31,17 @@ class _DataSiswaState extends State<DataSiswa> {
   @override
   void initState() {
     super.initState();
+    if (MasterDataService.cachedSiswa.isNotEmpty) {
+      daftarSiswa = List.from(MasterDataService.cachedSiswa);
+      isLoading = false;
+    }
     _fetchSiswaFromSupabase();
   }
 
   Future<void> _fetchSiswaFromSupabase() async {
-    setState(() => isLoading = true);
+    if (daftarSiswa.isEmpty) {
+      setState(() => isLoading = true);
+    }
     final data = await MasterDataService.getDaftarSiswa();
     if (mounted) {
       setState(() {
@@ -51,9 +57,9 @@ class _DataSiswaState extends State<DataSiswa> {
     super.dispose();
   }
 
-  // FILTER DATA SISWA
+  // FILTER DATA SISWA (DIURUTKAN SESUAI ABJAD A-Z)
   List<Map<String, dynamic>> get filteredSiswa {
-    return daftarSiswa.where((siswa) {
+    final result = daftarSiswa.where((siswa) {
       final search = searchController.text.toLowerCase();
 
       final cocokPencarian =
@@ -77,6 +83,15 @@ class _DataSiswaState extends State<DataSiswa> {
           cocokJurusan &&
           cocokAngkatan;
     }).toList();
+
+    result.sort(
+      (a, b) => (a['nama'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase()
+          .compareTo((b['nama'] ?? '').toString().trim().toLowerCase()),
+    );
+    return result;
   }
 
   // TAMBAH SISWA
@@ -922,20 +937,22 @@ class _DataSiswaState extends State<DataSiswa> {
               child: RefreshIndicator(
                 color: primaryColor,
                 onRefresh: _fetchSiswaFromSupabase,
-                child: pageData.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
-                          SizedBox(height: 180),
-                          Center(
-                            child: Text(
-                              'Data siswa tidak ditemukan',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
+                child: (isLoading && daftarSiswa.isEmpty)
+                    ? const Center(child: CircularProgressIndicator())
+                    : pageData.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: const [
+                              SizedBox(height: 180),
+                              Center(
+                                child: Text(
+                                  'Data siswa tidak ditemukan',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,

@@ -82,50 +82,58 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
             final list = dataStore.getNotificationsForRole(widget.role);
 
             if (list.isEmpty) {
-              return ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.7,
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFEFF6FF),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.notifications_off_outlined,
-                              size: 48,
-                              color: primaryBlue,
-                            ),
+              return ValueListenableBuilder<bool>(
+                valueListenable: dataStore.isLoadingPortofolio,
+                builder: (context, isPortoLoading, _) {
+                  if (isPortoLoading && dataStore.portofolioList.value.isEmpty) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.7,
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(20),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFEFF6FF),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.notifications_off_outlined,
+                                  size: 48,
+                                  color: primaryBlue,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Tidak Ada Notifikasi',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Semua aktivitas terbaru akan muncul di sini secara otomatis.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 16),
-                          const Text(
-                            'Tidak Ada Notifikasi',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E293B),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Semua aktivitas terbaru akan muncul di sini secara otomatis.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               );
             }
 
