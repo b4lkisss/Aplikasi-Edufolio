@@ -45,9 +45,18 @@ class MyApp extends StatelessWidget {
       title: 'Edufolio',
       debugShowCheckedModeBanner: false,
 
-      // Halaman pertama aplikasi
-      home: const SplashScreen(),
+      // Selalu mulai dari SplashScreen (termasuk saat reload/hot restart di Web meski URL berada di /login)
+      initialRoute: '/',
+      onGenerateInitialRoutes: (String initialRoute) {
+        return [
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/'),
+            builder: (context) => const SplashScreen(),
+          ),
+        ];
+      },
       routes: {
+        '/': (context) => const SplashScreen(),
         '/login': (context) => const LoginAdmin(),
         '/register': (context) => const RegisterScreen(),
         '/dashboard-admin': (context) => const DashboardAdmin(),
