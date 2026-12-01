@@ -672,13 +672,14 @@ class MasterDataService {
     }
   }
 
-  /// Helper untuk mem-parsing berbagai format tanggal string (dd/MM/yyyy atau yyyy-MM-dd)
+  /// Helper untuk mem-parsing berbagai format tanggal string (dd/MM/yyyy atau yyyy-MM-dd, termasuk yang memiliki jam)
   static DateTime? parseTanggalString(String? tglStr) {
     if (tglStr == null || tglStr.trim().isEmpty) return null;
     final clean = tglStr.trim();
 
-    // Cek format dd/MM/yyyy
-    final slashParts = clean.split('/');
+    // Cek format dd/MM/yyyy atau dd/MM/yyyy HH:mm
+    final dateToken = clean.split(' ').first;
+    final slashParts = dateToken.split('/');
     if (slashParts.length == 3) {
       final d = int.tryParse(slashParts[0]);
       final m = int.tryParse(slashParts[1]);
@@ -688,9 +689,12 @@ class MasterDataService {
       }
     }
 
-    // Cek format ISO yyyy-MM-dd atau yyyy-MM-ddTHH:mm:ss
+    // Cek format ISO yyyy-MM-dd, yyyy-MM-dd HH:mm, atau yyyy-MM-ddTHH:mm:ss
     final parsed = DateTime.tryParse(clean);
     if (parsed != null) return parsed;
+
+    final parsedDateOnly = DateTime.tryParse(dateToken);
+    if (parsedDateOnly != null) return parsedDateOnly;
 
     // Jika berupa tahun saja "2025"
     if (clean.length == 4 && int.tryParse(clean) != null) {

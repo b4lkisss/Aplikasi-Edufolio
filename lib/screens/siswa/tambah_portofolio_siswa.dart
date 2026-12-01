@@ -168,9 +168,12 @@ class _TambahPortofolioSiswaState extends State<TambahPortofolioSiswa> {
         .where((s) => s.isNotEmpty)
         .toList();
 
+    final now = DateTime.now();
     final dayStr = selectedDate!.day.toString().padLeft(2, '0');
     final monthStr = selectedDate!.month.toString().padLeft(2, '0');
-    final formattedDate = '$dayStr/$monthStr/${selectedDate!.year}';
+    final timeStr =
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final formattedDate = '${selectedDate!.year}-$monthStr-$dayStr $timeStr';
 
     final dataStore = PortofolioDataStore();
     final profile = dataStore.profile.value;

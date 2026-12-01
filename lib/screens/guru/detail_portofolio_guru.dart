@@ -137,6 +137,16 @@ class _DetailPortofolioGuruState extends State<DetailPortofolioGuru> {
     final String namaSiswa =
         widget.portofolio['nama_siswa'] ?? 'Siswa Edufolio';
     final String kelasSiswa = widget.portofolio['kelas'] ?? 'XII RPL B';
+    final String tglUnggah = (widget.portofolio['tanggalUnggah'] ??
+            widget.portofolio['waktu'] ??
+            widget.portofolio['tanggal'] ??
+            '')
+        .toString();
+    final String tglVerifikasi =
+        (widget.portofolio['tanggalVerifikasi'] ??
+                widget.portofolio['tanggal_verifikasi'] ??
+                '')
+            .toString();
     final String? fotoKarya = (widget.portofolio['imageUrl'] ??
             widget.portofolio['thumbnail'] ??
             widget.portofolio['file_pendukung'])
@@ -288,14 +298,43 @@ class _DetailPortofolioGuruState extends State<DetailPortofolioGuru> {
 
                 const SizedBox(height: 4),
 
-                // KATEGORI & TAHUN
+                // KATEGORI & WAKTU UNGGAH
                 Text(
-                  kategori,
+                  tglUnggah.isNotEmpty ? '$kategori • $tglUnggah' : kategori,
                   style: const TextStyle(
                     fontSize: 13,
                     color: Color(0xFF64748B),
                   ),
                 ),
+
+                // WAKTU VERIFIKASI (JIKA SUDAH DIVERIFIKASI / DIUBAH GURU)
+                if (tglVerifikasi.isNotEmpty && currentStatus != 'Menunggu') ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        currentStatus == 'Disetujui'
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.highlight_off_rounded,
+                        size: 14,
+                        color: currentStatus == 'Disetujui'
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFDC2626),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Diverifikasi: $tglVerifikasi',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: currentStatus == 'Disetujui'
+                              ? const Color(0xFF16A34A)
+                              : const Color(0xFFDC2626),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
 
                 // RINGKASAN HASIL PENILAIAN (SKALA 0 - 5)
                 if (currentRating != null) ...[

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
+import '../../services/master_data_service.dart';
 import '../guru/detail_portofolio_guru.dart';
 import 'portofolio_data.dart';
 import 'detail_portofolio_siswa.dart';
@@ -9,8 +10,14 @@ import '../notifikasi_screen.dart';
 class PortofolioSaya extends StatefulWidget {
   final String? initialKategori;
   final String? title;
+  final String? initialPeriod;
 
-  const PortofolioSaya({super.key, this.initialKategori, this.title});
+  const PortofolioSaya({
+    super.key,
+    this.initialKategori,
+    this.title,
+    this.initialPeriod,
+  });
 
   @override
   State<PortofolioSaya> createState() => _PortofolioSayaState();
@@ -173,18 +180,27 @@ class _PortofolioSayaState extends State<PortofolioSaya> {
                 }).toList()
               : allItems;
 
-          // FILTER BERDASARKAN KATEGORI & PENCARIAN
+          // FILTER BERDASARKAN KATEGORI, PERIODE & PENCARIAN
           final query = searchController.text.trim().toLowerCase();
+          final activePeriod = widget.initialPeriod;
           List<PortofolioItem> filtered = siswaItems.where((item) {
             final matchesKategori = selectedKategori == 'Kategori' ||
                 selectedKategori == 'Semua Kategori' ||
                 selectedKategori == 'Semua' ||
                 item.kategori.toLowerCase().contains(selectedKategori.toLowerCase()) ||
                 selectedKategori.toLowerCase().contains(item.kategori.toLowerCase());
+            final matchesPeriod = activePeriod == null ||
+                activePeriod == 'Semua' ||
+                activePeriod == 'All' ||
+                MasterDataService.matchFilterPeriode(
+                  MasterDataService.parseTanggalString(item.tanggalUnggah) ??
+                      MasterDataService.parseTanggalString(item.tanggal),
+                  activePeriod,
+                );
             final matchesQuery = query.isEmpty ||
                 item.judul.toLowerCase().contains(query) ||
                 item.deskripsi.toLowerCase().contains(query);
-            return matchesKategori && matchesQuery;
+            return matchesKategori && matchesPeriod && matchesQuery;
           }).toList();
 
           if (selectedSort == 'Terlama') {

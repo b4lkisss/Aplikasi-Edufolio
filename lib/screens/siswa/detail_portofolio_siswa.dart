@@ -122,9 +122,9 @@ class DetailPortofolioSiswa extends StatelessWidget {
 
                       const SizedBox(height: 6),
 
-                      // KATEGORI & TANGGAL
+                      // KATEGORI & WAKTU UNGGAH
                       Text(
-                        '${liveItem.kategori}  •  ${liveItem.tanggal}',
+                        '${liveItem.kategori}  •  ${liveItem.tanggalUnggah.isNotEmpty ? liveItem.tanggalUnggah : liveItem.tanggal}',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -401,6 +401,40 @@ class DetailPortofolioSiswa extends StatelessWidget {
 
                       // STATUS BADGE DI BAGIAN BAWAH
                       _buildStatusBadge(liveItem.status),
+
+                      // INFORMASI WAKTU VERIFIKASI (JIKA SUDAH DIVERIFIKASI GURU)
+                      if (liveItem.tanggalVerifikasi != null &&
+                          liveItem.tanggalVerifikasi!.isNotEmpty &&
+                          liveItem.status != 'Menunggu') ...[
+                        const SizedBox(height: 10),
+                        Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                liveItem.status == 'Disetujui'
+                                    ? Icons.check_circle_outline_rounded
+                                    : Icons.highlight_off_rounded,
+                                size: 14,
+                                color: liveItem.status == 'Disetujui'
+                                    ? const Color(0xFF16A34A)
+                                    : const Color(0xFFDC2626),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Diverifikasi oleh Guru: ${liveItem.tanggalVerifikasi}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: liveItem.status == 'Disetujui'
+                                      ? const Color(0xFF16A34A)
+                                      : const Color(0xFFDC2626),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

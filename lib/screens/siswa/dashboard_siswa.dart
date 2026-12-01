@@ -23,7 +23,7 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
   static const Color bannerBg = Color(0xFF5E9BB9);
   static const Color statCardBg = Color(0xFFF1F5F9);
 
-  String selectedPeriod = 'Bulan Ini';
+  String selectedPeriod = 'Semua';
   final dataStore = PortofolioDataStore();
 
   @override
@@ -633,7 +633,10 @@ class _DashboardSiswaState extends State<DashboardSiswa> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => PortofolioSaya(initialKategori: kategori),
+        builder: (context) => PortofolioSaya(
+          initialKategori: kategori,
+          initialPeriod: selectedPeriod,
+        ),
       ),
     );
   }

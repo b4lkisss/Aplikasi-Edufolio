@@ -65,6 +65,7 @@ class PortofolioItem {
   final String avatarUrl;
   String? catatan;
   int? rating; // Skala 0 - 5
+  final String? tanggalVerifikasi;
 
   final String? idSiswa;
 
@@ -88,6 +89,7 @@ class PortofolioItem {
     this.avatarUrl = defaultAvatar,
     this.catatan,
     this.rating,
+    this.tanggalVerifikasi,
     this.idSiswa,
   }) : skills = skills ?? [];
 
@@ -115,6 +117,8 @@ class PortofolioItem {
       'id_siswa': idSiswa,
       'rating': rating,
       'nilai': rating,
+      'tanggalVerifikasi': tanggalVerifikasi,
+      'tanggal_verifikasi': tanggalVerifikasi,
     };
   }
 }
@@ -551,13 +555,42 @@ class PortofolioDataStore {
     }
   }
 
-  void updateStatus(String id, String newStatus, {String? catatan}) {
+  void updateStatus(String id, String newStatus, {String? catatan, String? tanggalVerifikasi}) {
     final list = [...portofolioList.value];
     final index = list.indexWhere((element) => element.id == id);
     if (index != -1) {
       final old = list[index];
       old.status = newStatus;
       if (catatan != null) old.catatan = catatan;
+      final now = DateTime.now();
+      final nowFormatted =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+      final finalTanggalVerifikasi = tanggalVerifikasi ?? nowFormatted;
+      
+      list[index] = PortofolioItem(
+        id: old.id,
+        judul: old.judul,
+        kategori: old.kategori,
+        tingkat: old.tingkat,
+        tanggal: old.tanggal,
+        deskripsi: old.deskripsi,
+        peran: old.peran,
+        skills: old.skills,
+        link: old.link,
+        status: newStatus,
+        imageUrl: old.imageUrl,
+        imageBytes: old.imageBytes,
+        tanggalUnggah: old.tanggalUnggah,
+        namaSiswa: old.namaSiswa,
+        kelas: old.kelas,
+        nisn: old.nisn,
+        avatarUrl: old.avatarUrl,
+        catatan: catatan ?? old.catatan,
+        rating: old.rating,
+        tanggalVerifikasi: finalTanggalVerifikasi,
+        idSiswa: old.idSiswa,
+      );
+
       portofolioList.value = list;
       syncNotificationsFromPortofolio(portofolioList.value);
 
@@ -566,6 +599,7 @@ class PortofolioDataStore {
         idPortofolio: id,
         newStatus: newStatus,
         catatan: catatan,
+        tanggalVerifikasi: finalTanggalVerifikasi,
       );
     }
   }

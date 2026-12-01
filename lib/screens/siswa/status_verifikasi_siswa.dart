@@ -367,6 +367,21 @@ class _StatusVerifikasiSiswaState extends State<StatusVerifikasiSiswa> {
                       color: Color(0xFF64748B),
                     ),
                   ),
+                  if (item.tanggalVerifikasi != null &&
+                      item.tanggalVerifikasi!.isNotEmpty &&
+                      item.status != 'Menunggu') ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Diverifikasi: ${item.tanggalVerifikasi}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: item.status == 'Disetujui'
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFDC2626),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
 
                   // PILL STATUS & RATING GURU (JIKA SUDAH DINILAI)

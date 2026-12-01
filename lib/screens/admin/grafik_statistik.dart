@@ -35,7 +35,7 @@ class _GrafikStatistikState extends State<GrafikStatistik> {
   // Filter waktu disamakan persis dengan di Dashboard Admin
   final List<String> periodOptions = AppConstants.periodOptions;
 
-  String selectedPeriod = 'Bulan Ini';
+  String selectedPeriod = 'Semua';
   // Tooltip secara default TIDAK MUNCUL (null). Hanya muncul ketika disentuh/di-tap/di-hover.
   int? selectedMonthIndex;
   int? selectedCategoryIndex;

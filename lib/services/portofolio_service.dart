@@ -94,13 +94,14 @@ class PortofolioService {
         }
       }
 
+      // Coba simpan dengan format tanggal (YYYY-MM-DD) yang aman untuk kolom ber-tipe date di Postgres
       final basePayload = <String, dynamic>{
         if (activeNisn != null && activeNisn.isNotEmpty) 'nisn': activeNisn,
         if (legacyIdSiswa != null) 'id_siswa': legacyIdSiswa,
         'id_kategori': idKategori,
         'judul_portofolio': judul,
         'deskripsi': deskripsi,
-        'tanggal_portofolio': tglFormatted,
+        'tanggal_portofolio': tglFormatted.length > 10 ? tglFormatted.substring(0, 10) : tglFormatted,
         'link_pendukung': link,
         'file_pendukung': fileUrl ?? link,
       };
@@ -153,6 +154,63 @@ class PortofolioService {
     }
   }
 
+  // Helper: Format tanggal dan jam ramah tampilan
+  static String formatTanggalDanJam(dynamic rawDate, dynamic rawTimestamp) {
+    String datePart = '';
+    String timePart = '';
+
+    // 1. Prioritaskan rawDate (tanggal_portofolio / tanggal_verifikasi) untuk bagian tanggal
+    if (rawDate != null && rawDate.toString().trim().isNotEmpty) {
+      final str = rawDate.toString().trim();
+      if (str.contains('T') || (str.contains(' ') && str.contains(':'))) {
+        try {
+          final dt = DateTime.parse(str.replaceAll(' ', 'T')).toLocal();
+          datePart =
+              '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+          timePart =
+              '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+        } catch (_) {}
+      }
+      if (datePart.isEmpty) {
+        if (str.contains('/')) {
+          final parts = str.split(' ').first.split('/');
+          if (parts.length == 3) {
+            datePart =
+                '${parts[2]}-${parts[1].padLeft(2, '0')}-${parts[0].padLeft(2, '0')}';
+          }
+        } else {
+          datePart = str.split(' ').first;
+        }
+      }
+    }
+
+    // 2. Ambil jam dari rawTimestamp (misal created_at), dan pakai tanggalnya hanya jika datePart masih kosong
+    if (rawTimestamp != null && rawTimestamp.toString().trim().isNotEmpty) {
+      try {
+        final dt = DateTime.parse(rawTimestamp.toString()).toLocal();
+        if (datePart.isEmpty) {
+          datePart =
+              '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+        }
+        if (timePart.isEmpty) {
+          timePart =
+              '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+        }
+      } catch (_) {}
+    }
+
+    if (datePart.isEmpty) {
+      final now = DateTime.now();
+      datePart =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    }
+
+    if (timePart.isNotEmpty) {
+      return '$datePart $timePart';
+    }
+    return datePart;
+  }
+
   // 4. AMBIL SEMUA PORTOFOLIO DARI SUPABASE
   static Future<List<PortofolioItem>> fetchAllPortofolio() async {
     try {
@@ -163,8 +221,8 @@ class PortofolioService {
           *,
           siswa (nisn, id_siswa, nama_siswa, kelas),
           kategori:id_kategori (id_kategori, nama_kategori),
-          verifikasi (id_verifikasi, status_verifikasi, catatan, nip, id_guru),
-          penilaian (id_penilaian, nilai, catatan, nip, id_guru)
+          verifikasi (id_verifikasi, status_verifikasi, catatan, nip, id_guru, tanggal_verifikasi, created_at),
+          penilaian (id_penilaian, nilai, catatan, nip, id_guru, tanggal_penilaian, created_at)
         ''').order('id_portofolio', ascending: false);
       } catch (_) {
         // Fallback jika constraint eksplisit dibutuhkan
@@ -173,8 +231,8 @@ class PortofolioService {
             *,
             siswa:fk_portofolio_siswa_nisn (nisn, id_siswa, nama_siswa, kelas),
             kategori:id_kategori (id_kategori, nama_kategori),
-            verifikasi (id_verifikasi, status_verifikasi, catatan, nip, id_guru),
-            penilaian (id_penilaian, nilai, catatan, nip, id_guru)
+            verifikasi (id_verifikasi, status_verifikasi, catatan, nip, id_guru, tanggal_verifikasi, created_at),
+            penilaian (id_penilaian, nilai, catatan, nip, id_guru, tanggal_penilaian, created_at)
           ''').order('id_portofolio', ascending: false);
         } catch (_) {
           // Fallback ke relasi id_siswa lama jika belum dimigrasi penuh
@@ -182,7 +240,7 @@ class PortofolioService {
             *,
             siswa:id_siswa (id_siswa, nama_siswa, kelas, nisn),
             kategori:id_kategori (id_kategori, nama_kategori),
-            verifikasi (id_verifikasi, status_verifikasi, catatan),
+            verifikasi (id_verifikasi, status_verifikasi, catatan, tanggal_verifikasi, created_at),
             penilaian (id_penilaian, nilai, catatan)
           ''').order('id_portofolio', ascending: false);
         }
@@ -195,7 +253,10 @@ class PortofolioService {
         final id = row['id_portofolio'].toString();
         final judul = row['judul_portofolio'] ?? 'Karya Siswa';
         final deskripsi = row['deskripsi'] ?? '';
-        final tgl = row['tanggal_portofolio']?.toString() ?? '2025';
+        final rawTglPorto = row['tanggal_portofolio'];
+        final rawCreatedAt = row['created_at'];
+        final formattedUpload = formatTanggalDanJam(rawTglPorto, rawCreatedAt);
+        final tgl = rawTglPorto?.toString() ?? '2025';
         final link = row['link_pendukung'] ?? '';
 
         // Kategori
@@ -231,10 +292,15 @@ class PortofolioService {
         // Status Verifikasi
         String status = 'Menunggu';
         String? catatanVerifikasi;
+        String? tglVerifFormatted;
         if (row['verifikasi'] != null && (row['verifikasi'] as List).isNotEmpty) {
           final verif = (row['verifikasi'] as List).first;
           status = verif['status_verifikasi'] ?? 'Menunggu';
           catatanVerifikasi = verif['catatan'];
+          tglVerifFormatted = formatTanggalDanJam(
+            verif['tanggal_verifikasi'],
+            verif['created_at'],
+          );
         }
 
         // Penilaian (skala 0 - 5)
@@ -297,7 +363,8 @@ class PortofolioService {
               : catatanVerifikasi,
           rating: rating,
           imageUrl: img,
-          tanggalUnggah: tgl,
+          tanggalUnggah: formattedUpload,
+          tanggalVerifikasi: tglVerifFormatted,
           idSiswa: idSiswaStr,
         ));
       }
@@ -313,9 +380,17 @@ class PortofolioService {
     required dynamic idPortofolio,
     required String newStatus, // 'Disetujui' atau 'Ditolak'
     String? catatan,
+    String? tanggalVerifikasi,
   }) async {
     try {
-      final tgl = DateTime.now().toIso8601String().substring(0, 10);
+      final now = DateTime.now();
+      final nowTimeStr =
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+      final nowDateStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final tglShort = nowDateStr;
+      final tglWithTime = tanggalVerifikasi ?? '$nowDateStr $nowTimeStr';
+
       final activeNip = AuthService.currentUser != null
           ? AuthService.currentUser!['nip']?.toString()
           : null;
@@ -323,30 +398,43 @@ class PortofolioService {
           ? AuthService.currentUser!['id_guru']
           : null;
 
-      final payload = <String, dynamic>{
-        'status_verifikasi': newStatus,
-        'catatan': catatan,
-        'tanggal_verifikasi': tgl,
-        if (activeNip != null && activeNip.isNotEmpty) 'nip': activeNip,
-        if (legacyIdGuru != null) 'id_guru': legacyIdGuru,
-      };
+      // Coba simpan tanggal + jam terlebih dahulu, jika tipe kolom di Supabase adalah date murni, fallback ke YYYY-MM-DD
+      bool updateSuccess = false;
+      for (final tglCandidate in [tglWithTime, tglShort]) {
+        final payload = <String, dynamic>{
+          'status_verifikasi': newStatus,
+          'catatan': catatan,
+          'tanggal_verifikasi': tglCandidate,
+          if (activeNip != null && activeNip.isNotEmpty) 'nip': activeNip,
+          if (legacyIdGuru != null) 'id_guru': legacyIdGuru,
+        };
 
-      // Cek apakah sudah ada entri verifikasi
-      final existing = await supabase
-          .from('verifikasi')
-          .select('id_verifikasi')
-          .eq('id_portofolio', idPortofolio)
-          .maybeSingle();
+        try {
+          final existing = await supabase
+              .from('verifikasi')
+              .select('id_verifikasi')
+              .eq('id_portofolio', idPortofolio)
+              .maybeSingle();
 
-      if (existing != null) {
-        await supabase.from('verifikasi').update(payload).eq('id_portofolio', idPortofolio);
-      } else {
-        await supabase.from('verifikasi').insert({
-          'id_portofolio': idPortofolio,
-          ...payload,
-        });
+          if (existing != null) {
+            await supabase
+                .from('verifikasi')
+                .update(payload)
+                .eq('id_portofolio', idPortofolio);
+          } else {
+            await supabase.from('verifikasi').insert({
+              'id_portofolio': idPortofolio,
+              ...payload,
+            });
+          }
+          updateSuccess = true;
+          break;
+        } catch (_) {
+          // Lanjutkan ke format berikutnya jika terjadi type mismatch
+        }
       }
-      return true;
+
+      return updateSuccess;
     } catch (e) {
       return false;
     }

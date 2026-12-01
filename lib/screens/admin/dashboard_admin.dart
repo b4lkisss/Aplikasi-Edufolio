@@ -27,7 +27,7 @@ class _DashboardAdminState extends State<DashboardAdmin> {
   final PortofolioDataStore dataStore = PortofolioDataStore();
 
   int selectedMenu = 0;
-  String selectedPeriod = 'Bulan Ini';
+  String selectedPeriod = 'Semua';
 
   int totalSiswaCount = 0;
   int totalGuruCount = 0;
@@ -413,9 +413,12 @@ class _DashboardAdminState extends State<DashboardAdmin> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const PortofolioSaya(
-                                title: 'Seluruh Portofolio',
+                              builder: (context) => PortofolioSaya(
+                                title: selectedPeriod == 'Semua'
+                                    ? 'Seluruh Portofolio'
+                                    : 'Portofolio ($selectedPeriod)',
                                 initialKategori: 'Semua',
+                                initialPeriod: selectedPeriod,
                               ),
                             ),
                           );
@@ -431,9 +434,12 @@ class _DashboardAdminState extends State<DashboardAdmin> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const PortofolioSaya(
-                                title: 'Portofolio Prestasi',
+                              builder: (context) => PortofolioSaya(
+                                title: selectedPeriod == 'Semua'
+                                    ? 'Portofolio Prestasi'
+                                    : 'Prestasi ($selectedPeriod)',
                                 initialKategori: 'Prestasi & Lomba',
+                                initialPeriod: selectedPeriod,
                               ),
                             ),
                           );
